@@ -1,44 +1,72 @@
+// 游戏启动时 FPSRange.Start 进入 Menu 状态。首页、暂停页和结算页共用同一个面板。
+// 改标题看 DrawHeader，改按钮看 DrawButtons，改底部操作说明看 DrawHelp。
 using UnityEngine;
 
 internal static class MainMenu
 {
-    public enum Action { None, Play, Restart, Home, Optics }
-
-    public static Action Draw(FPSRange.State state, int score, int shots, float seconds)
+    // Unity 在绘制界面时可能一帧调用多次。这里只画菜单，不推进比赛时间。
+    public static void Draw(FPSRange game, int shots)
     {
-        bool paused = state == FPSRange.State.Paused;
-        bool home = state == FPSRange.State.Menu;
-        string title = state switch {
+        var state = game.Current;
+        var previous = GUI.matrix;
+        float scale = Mathf.Min(1.25f, Screen.width / 500f, Screen.height / 310f);
+        GameUI.SetOrigin(Screen.width / 2f, Screen.height / 2f, scale);
+        GameUI.Bar(-232, -140, 464, 280, new Color(.02f, .06f, .1f, .91f));
+
+        // 三块内容共用一个文字样式。根据屏幕中心定位，负坐标表示向左或向上。
+        var style = GameUI.Bold(25, TextAnchor.MiddleCenter);
+        DrawHeader(game, shots, style);
+        DrawButtons(game, state);
+        DrawHelp(style);
+        GUI.matrix = previous;
+    }
+
+    // switch 按状态选标题。首页显示任务，暂停和结算显示本局战绩。
+    static void DrawHeader(FPSRange game, int shots, GUIStyle style)
+    {
+        string title = game.Current switch
+        {
             FPSRange.State.Menu => "DOCK 07   /   TARGET DRILL",
             FPSRange.State.Paused => "PAUSED",
             FPSRange.State.Won => "RANGE CLEAR",
             _ => "TIME UP"
         };
-        float scale = Mathf.Min(1.25f, Screen.width/500f, Screen.height/310f);
-        var matrix = GUI.matrix;
-        GUI.matrix = Matrix4x4.TRS(new Vector3(Screen.width/2f,Screen.height/2f,0),Quaternion.identity,Vector3.one*scale);
-        GUI.color = new Color(.02f,.06f,.1f,.91f);
-        GUI.DrawTexture(new Rect(-232,-140,464,280),Texture2D.whiteTexture);
-        GUI.color = Color.white;
-        var style = new GUIStyle(GUI.skin.label){alignment=TextAnchor.MiddleCenter,fontSize=25,fontStyle=FontStyle.Bold};
-        style.normal.textColor = new Color(.22f,1,.91f);
-        GUI.Label(new Rect(-220,-121,440,38),title,style);
+        style.normal.textColor = new Color(.22f, 1, .91f);
+        GUI.Label(new Rect(-220, -121, 440, 38), title, style);
+
+        // $ 允许在字符串中放变量，冒号后的 0 指定显示为整数。
+        string subtitle = game.Current == FPSRange.State.Menu
+            ? $"{FPSRange.Goal} DRONES   /   {game.roundSeconds:0} SECONDS"
+            : $"{game.Score} HITS    /    {shots} SHOTS";
         style.fontSize = 15;
         style.normal.textColor = Color.white;
-        GUI.Label(new Rect(-220,-80,440,30),home ? $"{FPSRange.Goal} DRONES   /   {seconds:0} SECONDS" : $"{score} HITS    /    {shots} SHOTS",style);
-        var result = Action.None;
-        if(GUI.Button(new Rect(-130,-40,260,38),home ? "START" : paused ? "RESUME" : "TRY AGAIN"))
-            result = paused ? Action.Play : Action.Restart;
-        if(home && GUI.Button(new Rect(-130,5,260,34),"OPTICS    [ T ]")) result=Action.Optics;
-        if(!home && GUI.Button(new Rect(-130,5,260,34),"MAIN MENU")) result = Action.Home;
+        GUI.Label(new Rect(-220, -80, 440, 30), subtitle, style);
+    }
+
+    // 使用绘制开始时的状态，避免点第一个按钮后第二个按钮在同一帧突然改变。
+    static void DrawButtons(FPSRange game, FPSRange.State state)
+    {
+        bool home = state == FPSRange.State.Menu;
+        bool paused = state == FPSRange.State.Paused;
+        string primary = home ? "START" : paused ? "RESUME" : "TRY AGAIN";
+        if (GUI.Button(new Rect(-130, -40, 260, 38), primary))
+        {
+            // 继续游戏保留分数和弹药，开始或重试则重新初始化。
+            if (paused) game.ResumeRound();
+            else game.BeginRound();
+        }
+        if (GUI.Button(new Rect(-130, 5, 260, 34), home ? "LOADOUT    [ T ]" : "MAIN MENU"))
+        {
+            if (home) game.ToggleLoadout();
+            else game.ResetRound();
+        }
+    }
+
+    // 这里的文字只是提示，真正的按键读取在 PlayerControls.cs。
+    static void DrawHelp(GUIStyle style)
+    {
         style.fontSize = 13;
-        GUI.Label(new Rect(-224,54,448,28),"WASD MOVE   Q/E LEAN   SHIFT RUN   SPACE JUMP   ESC PAUSE",style);
-        GUI.Label(new Rect(-224,82,448,28),"LMB  FIRE     RMB  AIM     R  RELOAD     ENTER  RESTART",style);
-        GUI.matrix = matrix;
-        return result;
+        GUI.Label(new Rect(-224, 54, 448, 28), "WASD MOVE   Q/E LEAN   SHIFT RUN   SPACE JUMP   ESC PAUSE", style);
+        GUI.Label(new Rect(-224, 82, 448, 28), "LMB  FIRE     RMB  AIM     R  RELOAD     ENTER  RESTART", style);
     }
 }
-
-
-
-

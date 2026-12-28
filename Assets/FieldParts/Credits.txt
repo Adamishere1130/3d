@@ -1,0 +1,12 @@
+3DAssets.dev | Mega Weapon Pack and FPS Guns and Shooting Range | CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+AI-generated source meshes. Converted to Unity, material and rail fitting edits. Sight glass omitted for gameplay.
+red-dot-sight https://3dassets.dev/assets/fps-weapon-set-and-firing-range-red-dot-sight-4fa59203
+muzzle-brake https://3dassets.dev/assets/mega-weapon-pack-muzzle-brake-ee16697a
+compensator https://3dassets.dev/assets/mega-weapon-pack-compensator-f3401c6d
+angled-grip https://3dassets.dev/assets/mega-weapon-pack-angled-grip-87e866ef
+vertical-grip https://3dassets.dev/assets/mega-weapon-pack-vertical-grip-f360ec40
+rifle-magazine https://3dassets.dev/assets/mega-weapon-pack-rifle-magazine-38b9d2e0
+extended-magazine https://3dassets.dev/assets/fps-weapon-set-and-firing-range-extended-magazine-dcc61f57
+weapon-flashlight https://3dassets.dev/assets/fps-weapon-set-and-firing-range-weapon-flashlight-1fb1f57d
+weapon-light https://3dassets.dev/assets/mega-weapon-pack-weapon-light-fe11d414

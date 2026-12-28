@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5641492583213416792
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6771859205104927620}
+  - component: {fileID: 8012441182464086386}
+  m_Layer: 0
+  m_Name: 08_BARE_RAIL
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6771859205104927620
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5641492583213416792}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8012441182464086386
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5641492583213416792}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7bdd6649f58cd4e46991f64ab2ab1289, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponAttachment
+  slot: Side
+  title: BARE RAIL
+  pattern: 0
+  aimFov: 46
+  mount: {x: 0, y: 0, z: 0}
+  contact: {x: 0, y: 0, z: 0}
+  contactPitch: 0
+  releaseDistance: 0.152
+  reloadDuration: 2.05
+  capacity: 12
+  gripCurl: 0
+  tip: 0.452
+  drum: 0
+  lamp: 0
+  adsMs: 0
+  recoilPercent: 0
+  speedPercent: 2
+  volumePercent: 0
+  horizontalPercent: 0
+  rpmDelta: 0
+  reloadMs: 0
+  suppressFlash: 0
+  lightRange: 24
+  beamAngle: 32
+  brightness: 35
+  eye: {x: 0, y: -0.14, z: 0.44}

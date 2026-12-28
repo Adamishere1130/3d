@@ -1,0 +1,8 @@
+"Curved Rifle Magazine" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Drum Magazine" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Rifle Suppressor" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Vertical Foregrip" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Weapon Light" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+https://vinish.dev/free-3d-models/ammo-scopes-and-attachments
+https://creativecommons.org/licenses/by/4.0/
+Converted from GLB for Unity. Adjusted mount, scale and materials. Compact variants adapted from the same meshes.
