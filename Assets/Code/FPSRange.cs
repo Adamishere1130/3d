@@ -62,9 +62,26 @@ public class FPSRange : MonoBehaviour
         if(!focused && Current == State.Running) Change(State.Paused);
     }
 
+    bool customizing;
+    State previous;
+    void ToggleOptics()
+    {
+        if(weapon.Reloading && Current==State.Running) return;
+        if(!customizing)
+        {
+            previous=Current;
+            Change(State.Paused);
+        }
+        else Change(previous);
+        customizing=!customizing;
+        weapon.Preview(customizing);
+    }
+
     void Update()
     {
         controls.Read();
+        if(controls.Attachments || (customizing && controls.Pause)) { ToggleOptics(); return; }
+        if(customizing) return;
         if(controls.Restart) { BeginRound(); return; }
         if(Current != State.Running) return;
         if(controls.Pause || Cursor.lockState != CursorLockMode.Locked)
@@ -94,6 +111,11 @@ public class FPSRange : MonoBehaviour
     void OnGUI()
     {
         if(weapon == null) return;
+        if(customizing)
+        {
+            if(weapon.Optics.Draw()) ToggleOptics();
+            return;
+        }
         if(Current == State.Running)
         {
             RangeHud.Draw(Score,Goal,remaining,weapon,hitTimer>0);
@@ -101,6 +123,7 @@ public class FPSRange : MonoBehaviour
         }
         switch(MainMenu.Draw(Current,Score,weapon.Shots,roundSeconds))
         {
+            case MainMenu.Action.Optics: ToggleOptics(); break;
             case MainMenu.Action.Play: Change(State.Running); break;
             case MainMenu.Action.Restart: BeginRound(); break;
             case MainMenu.Action.Home: ResetRound(); break;
@@ -115,3 +138,5 @@ public class FPSRange : MonoBehaviour
         range?.Dispose();
     }
 }
+
+

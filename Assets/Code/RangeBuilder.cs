@@ -1,7 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-internal sealed class RangeBuilder
+internal sealed partial class RangeBuilder
 {
     public readonly List<Transform> targets = new();
     readonly List<Material> paints = new();
@@ -31,23 +31,36 @@ internal sealed class RangeBuilder
         return obj.transform;
     }
 
+    Material Surface(Material m,string id,float x=1,float y=1,float strength=.65f)
+    {
+        var path="Surfaces/"+id;
+        m.SetTexture("_BaseMap",Resources.Load<Texture2D>(path+"_Color"));
+        m.SetTextureScale("_BaseMap",new(x,y));
+        m.SetTexture("_BumpMap",Resources.Load<Texture2D>(path+"_NormalGL"));
+        m.SetFloat("_BumpScale",strength);
+        m.EnableKeyword("_NORMALMAP");
+        m.SetFloat("_Smoothness",.24f);
+        return m;
+    }
+
     public void Build(Camera view)
     {
-        var ink=Paint("142336");
-        var steel=Paint("425D71");
+        var ink=Surface(Paint("838982"),"Concrete033");
+        var steel=Surface(Paint("B5B6AD"),"Concrete023");
         var white=Paint("E0EBE8");
-        var teal=Paint("17CFCD",1);
+        var teal=Paint("FFAC32",.2f);
         var red=Paint("FF3814",1.4f);
-        var gold=Paint("FFAE35",2);
+        var floor=Surface(Paint("DCDDD6"),"Concrete033",6,7.5f);
+        var back=Surface(Paint("A6A79E"),"Concrete023",6,1.5f);
         field=new GameObject("Dock 07").transform;
-        Part(field,"Deck",new(0,-.2f,9),new(24,.4f,30),steel,true);
+        Part(field,"Deck",new(0,-.2f,9),new(24,.4f,30),floor,true);
         for(int i=-4;i<=4;i++)
             Part(field,"Lane",new(i*2.5f,.005f,9),new(.04f,.01f,30),Mathf.Abs(i)==4?teal:ink);
         for(int i=-1;i<=7;i++)
             Part(field,"Seam",new(0,.006f,3*i),new(24,.01f,.04f),ink);
         foreach(int s in new[]{-1,1}){
             Part(field,"Side",new(s*12,2,9),new(.5f,4,30),ink,true);
-            Part(field,"End",new(0,3,9+s*15),new(24,6,.5f),ink,true);
+            Part(field,"End",new(0,3,9+s*15),new(24,6,.5f),back,true);
             for(int i=0;i<10;i++){
                 float z=-4+i*3;
                 Part(field,"Panel",new(s*11.7f,2,z),new(.2f,3,2.86f),steel,true);
@@ -70,23 +83,26 @@ internal sealed class RangeBuilder
             Part(orb,"Core",Vector3.zero,new(1.05f,.23f,1.05f),white,false,PrimitiveType.Sphere);
             targets.Add(orb);
         }
-        var gun=new GameObject("Carbine").transform;
-        gun.SetParent(view.transform,false);
-        Part(gun,"Body",Vector3.zero,new(.105f,.12f,.36f),ink);
-        Part(gun,"Shroud",new(0,.012f,.15f),new(.113f,.09f,.18f),white);
-        Part(gun,"Barrel",new(0,.01f,.26f),new(.06f,.06f,.12f),steel);
-        Part(gun,"Sight",new(0,.072f,-.05f),new(.054f,.035f,.08f),steel);
-        Part(gun,"Dot",new(0,.074f,-.092f),new(.024f,.012f,.006f),teal);
-        for(int i=0;i<4;i++)Part(gun,"Vent",new(0,.06f,.09f+i*.04f),new(.09f,.012f,.018f),ink);
-        Flash=Part(gun,"Flash",new(0,.01f,.37f),new(.09f,.09f,.18f),gold,false,PrimitiveType.Sphere);
-        Gun = gun;
+        BuildCarbine(view);
+
     }
 
     public void Dispose()
     {
         if(field) Object.Destroy(field.gameObject);
         if(Gun) Object.Destroy(Gun.gameObject);
+
         foreach(var material in paints) Object.Destroy(material);
     }
 }
+
+
+
+
+
+
+
+
+
+
 

@@ -2,7 +2,7 @@ using UnityEngine;
 
 internal static class MainMenu
 {
-    public enum Action { None, Play, Restart, Home }
+    public enum Action { None, Play, Restart, Home, Optics }
 
     public static Action Draw(FPSRange.State state, int score, int shots, float seconds)
     {
@@ -29,11 +29,16 @@ internal static class MainMenu
         var result = Action.None;
         if(GUI.Button(new Rect(-130,-40,260,38),home ? "START" : paused ? "RESUME" : "TRY AGAIN"))
             result = paused ? Action.Play : Action.Restart;
+        if(home && GUI.Button(new Rect(-130,5,260,34),"OPTICS    [ T ]")) result=Action.Optics;
         if(!home && GUI.Button(new Rect(-130,5,260,34),"MAIN MENU")) result = Action.Home;
         style.fontSize = 13;
-        GUI.Label(new Rect(-224,54,448,28),"WASD  MOVE     SHIFT  RUN     SPACE  JUMP     ESC  PAUSE",style);
+        GUI.Label(new Rect(-224,54,448,28),"WASD MOVE   Q/E LEAN   SHIFT RUN   SPACE JUMP   ESC PAUSE",style);
         GUI.Label(new Rect(-224,82,448,28),"LMB  FIRE     RMB  AIM     R  RELOAD     ENTER  RESTART",style);
         GUI.matrix = matrix;
         return result;
     }
 }
+
+
+
+

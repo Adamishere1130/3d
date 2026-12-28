@@ -7,6 +7,12 @@ internal sealed class RangeWeapon
     public int Shots { get; private set; }
     public float Kick { get; private set; }
     public bool Reloading => reload > 0;
+    const float Duration = 2.05f;
+    readonly ReloadRig rig;
+    readonly WeaponMotion motion = new();
+    readonly CharacterController body;
+    public float Aim => zoom;
+    public AttachmentSystem Optics { get; }
     readonly Camera view;
     readonly Transform gun, flash;
     readonly WeaponAudio audio;
@@ -16,7 +22,10 @@ internal sealed class RangeWeapon
     public RangeWeapon(Camera camera, Transform model, Transform muzzle, WeaponAudio sound)
     {
         view = camera;
+        body = camera.GetComponentInParent<CharacterController>();
         gun = model;
+        Optics = new AttachmentSystem(gun,"TopRail");
+        rig = new ReloadRig(gun);
         flash = muzzle;
         audio = sound;
     }
@@ -26,7 +35,7 @@ internal sealed class RangeWeapon
         Ammo = Capacity;
         Shots = 0;
         reload = cooldown = Kick = 0;
-        view.fieldOfView = 72;
+        motion.Reset(); zoom = 0; view.fieldOfView = 72;
         Pose(false);
     }
 
@@ -45,9 +54,9 @@ internal sealed class RangeWeapon
         if(Reloading)
         {
             reload -= dt;
-            if(!Reloading) Ammo = Capacity;
+            if(!Reloading) { rig.Commit(); Ammo = Capacity; }
         }
-        else if(Ammo == 0 || (input.Reload && Ammo < Capacity)) reload = 1.15f;
+        else if(Ammo == 0 || (input.Reload && Ammo < Capacity)) reload = Duration;
         else if(input.Fire && !waitForRelease && cooldown <= 0)
         {
             Ammo--;
@@ -58,15 +67,45 @@ internal sealed class RangeWeapon
             if(Physics.Raycast(view.transform.position, view.transform.forward, out var hit, 80))
                 target = hit.transform;
         }
+        motion.Tick(body,dt);
         Pose(input.Aim);
         return target;
     }
 
-    void Pose(bool aim){
-        view.fieldOfView=Mathf.MoveTowards(view.fieldOfView,aim?46:72,Time.deltaTime*180);
-        gun.localPosition=new(aim?0:.17f,(aim?-.108f:-.16f)-(reload>0?.14f:0),.36f-Kick*.05f);
-        gun.localRotation=Quaternion.Euler(-Kick*6,0,reload>0?-35:0);
-        flash.gameObject.SetActive(Kick>.65f);
+    public void Preview(bool show)
+    {
+        zoom=0;
+        view.fieldOfView=72;
+        if(!show) { Pose(false); return; }
+        HoldFire();
+        gun.localPosition=new(.14f,-.105f,.54f);
+        gun.localRotation=Quaternion.Euler(-6,-54,-12);
+        rig.Pose(0,0);
     }
 
+    float zoom;
+    void Pose(bool aim)
+    {
+        zoom = Mathf.MoveTowards(zoom, aim && !Reloading ? 1 : 0, Time.deltaTime * 6);
+        float t = Mathf.SmoothStep(0,1,zoom);
+        float progress = Reloading ? 1-reload/Duration : 0;
+        float tilt = ReloadRig.Blend(progress,0,.2f)-ReloadRig.Blend(progress,.8f,1);
+        view.fieldOfView = Mathf.Lerp(72,Optics.Active.aimFov,t);
+        gun.localPosition = Vector3.Lerp(new(.128f,-.195f,.504f),Optics.Active.eye,t)
+            + new Vector3(.006f*tilt,.09f*tilt,-Kick*.036f);
+        gun.localRotation = Quaternion.Euler(-Kick*4-tilt*5,-7*(1-t)-tilt*19,-tilt*31);
+        motion.Apply(gun,t,tilt);
+        rig.Pose(progress,Kick);
+        flash.gameObject.SetActive(Kick>.65f);
+    }
 }
+
+
+
+
+
+
+
+
+
+

@@ -20,6 +20,52 @@ internal static class RangeHud
         Bar(x-145,60,290*score/goal,3,cyan);
         Bar(2*x-200,2*y-80,176,54,bg);
         Label(2*x-200,2*y-74,176,weapon.Reloading?"RELOADING":$"{weapon.Ammo:00}  /  {RangeWeapon.Capacity}   AUTO",19,Color.white);
+        if(weapon.Aim<.2f)
+            Label(12,2*y-66,220,"[ T ]   "+weapon.Optics.Active.title,14,cyan);
+        if(weapon.Aim>.8f)
+        {
+            // Draw concentric discs at the exact ray origin in screen space.
+            float radius=Mathf.Clamp(Screen.height/450f,1.5f,4);
+            void Disc(float r,Color tint)
+            {
+                int rows=Mathf.CeilToInt(r);
+                for(int i=-rows;i<rows;i++)
+                {
+                    float width=Mathf.Sqrt(Mathf.Max(0,r*r-(i+.5f)*(i+.5f)));
+                    if(width>0) Bar(x-width,y+i,2*width,1,tint);
+                }
+            }
+            var red=new Color(1,.09f,.015f);
+            float size=radius*7;
+            switch(weapon.Optics.Active.pattern)
+            {
+                case WeaponAttachment.Reticle.Circle:
+                    for(int i=0;i<64;i++)
+                    {
+                        float a=i*Mathf.PI/32;
+                        Bar(x+Mathf.Cos(a)*size-radius*.4f,y+Mathf.Sin(a)*size-radius*.4f,radius*.8f,radius*.8f,red);
+                    }
+                    Disc(radius*.85f,red);
+                    break;
+                case WeaponAttachment.Reticle.Dot:
+                    Disc(radius*2.1f,new Color(1,.03f,0,.19f));
+                    Disc(radius,red);
+                    break;
+                case WeaponAttachment.Reticle.Chevron:
+                    for(int i=0;i<6;i++)
+                    {
+                        Bar(x+i*radius*.55f-radius*.5f,y+i*radius*.45f,radius,radius,red);
+                        Bar(x-i*radius*.55f-radius*.5f,y+i*radius*.45f,radius,radius,red);
+                    }
+                    break;
+                case WeaponAttachment.Reticle.Cross:
+                    Bar(x-size*2,y-1,size*4,2,Color.black);
+                    Bar(x-1,y-size*2,2,size*4,Color.black);
+                    Disc(radius,red);
+                    break;
+            }
+            if(!confirmed) return;
+        }
         var original = GUI.matrix;
             var c=confirmed?Color.yellow:Color.white;
             for(int i=0;i<4;i++){
@@ -28,3 +74,7 @@ internal static class RangeHud
             }
     }
 }
+
+
+
+
