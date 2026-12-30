@@ -24,6 +24,14 @@ public class FPSRange : MonoBehaviour
     public int Score => round.Score;
     // 这些字段让各帧共用同一组对象。输入、场景、角色、武器和声音各有自己的脚本。
     readonly PlayerControls controls = new();
+    // 每次开始游戏创建一份文件，暂停和继续仍使用同一份。
+    // 模式在开局时固定，避免同一局混合玩家操作和自动操作。
+    readonly RangePilot pilot = new();
+    public bool AutoPlay { get; private set; }
+    public bool LoopBot { get; private set; }
+    public float NextRoundIn { get; private set; }
+    readonly RoundRecorder recorder = new();
+    CharacterController body;
     RangeBuilder range;
     PlayerMovement movement;
     RangeWeapon weapon;
@@ -36,7 +44,8 @@ public class FPSRange : MonoBehaviour
         range = new RangeBuilder();
         range.Build(view);
         // GetComponent 从脚本所在的物体上找组件，view.transform 则记录相机的位置和旋转。
-        movement = new PlayerMovement(GetComponent<CharacterController>(),view.transform);
+        body = GetComponent<CharacterController>();
+        movement = new PlayerMovement(body, view.transform);
         audioFx = new WeaponAudio(gameObject.AddComponent<AudioSource>());
         weapon = new RangeWeapon(view,range.Gun,range.Flash,audioFx);
         // += 在这里表示订阅事件。每开一枪，武器就会通知后坐力模块。
@@ -47,20 +56,69 @@ public class FPSRange : MonoBehaviour
     // 启动和返回首页共用同一入口，点开始或按回车才进入 Running。
     public void ResetRound() => PrepareRound(State.Menu);
     public void BeginRound() => PrepareRound(State.Running);
+    public void BeginAutoRound() => PrepareRound(State.Running, true);
+    public void BeginBotLoop() => PrepareRound(State.Running, true, true);
+    float waitTime, pollIn;
+    public bool WaitingForPolicy { get; private set; }
+
+    internal void RestartRound()
+    {
+        if (AutoPlay && (Current == State.Won || Current == State.Lost))
+        {
+            NextRoundIn = 0;
+            WaitingForPolicy = true;
+            return;
+        }
+        PrepareRound(State.Running, AutoPlay, LoopBot);
+    }
 
     // 暂停后只恢复游戏状态，不能重新装弹或重置分数。
     internal void ResumeRound() => Change(State.Running);
 
-    void PrepareRound(State next)
+    void PrepareRound(State next, bool automatic = false, bool loop = false)
     {
+        // 下局首次请求预测时再加载，避免训练完成后沿用上一局的模型。
+        predictor?.Dispose();
+        predictor = null;
+        recorder.Mark(next == State.Menu ? "menu" : "restart", true);
+        // 只参考刚结束的完整机器人局，不用玩家历史，也不把提前退出当作失败。
+        bool completed = AutoPlay && (Current == State.Won || Current == State.Lost);
+        float previousMissRate = completed && weapon.Shots > 0 ? 1f - (float)Score / weapon.Shots : 0;
+        weapon.Kit.SetBotMode(automatic);
+        AutoPlay = automatic;
+        LoopBot = automatic && loop;
+        NextRoundIn = 3;
+        WaitingForPolicy = false;
+        waitTime = pollIn = 0;
+        pilot.Reset();
         movement.Reset();
-        weapon.Reset();
         round.Reset(roundSeconds);
         RestoreTargets();
+        // 只允许 AI 在开局前改装。确定弹匣后再装填，避免战斗途中凭空补弹。
+        if (automatic)
+            pilot.Equip(weapon.Kit, range.targets, view.transform.position, Goal, roundSeconds, previousMissRate);
+        weapon.Reset();
         Change(next);
+        if (next == State.Running) recorder.Begin(body, view.transform, weapon, AutoPlay, pilot.Style, Goal);
     }
 
     // foreach 依次取出列表中的每一个靶子。SetActive(true) 让被击中的靶子重新出现。
+    // 可选接口。需要查看模型预测时调用，不会把结果写回键鼠输入。
+    PlayerModel predictor;
+    readonly float[] modelState = new float[PlayerObservation.Count];
+    public float[] PredictActions()
+    {
+        if (Current != State.Running || weapon == null) return null;
+        if (predictor == null)
+        {
+            var asset = Resources.Load<Unity.InferenceEngine.ModelAsset>("Models/PlayerAI");
+            if (!asset) return null;
+            predictor = new PlayerModel(asset);
+        }
+        PlayerObservation.Capture(modelState, body, view, weapon, range.targets, Time.deltaTime, sensitivity);
+        return predictor.Predict(modelState);
+    }
+
     void RestoreTargets()
     {
         foreach(var target in range.targets) target.gameObject.SetActive(true);
@@ -69,6 +127,10 @@ public class FPSRange : MonoBehaviour
     // 把状态和鼠标操作放在一起，避免菜单弹出后鼠标仍被锁在屏幕中央。
     void Change(State next)
     {
+        if (next == State.Won) recorder.Mark("won", true);
+        else if (next == State.Lost) recorder.Mark("lost", true, roundSeconds);
+        else if (Current == State.Running && next == State.Paused) recorder.Mark("pause");
+        else if (Current == State.Paused && next == State.Running) recorder.Mark("resume");
         Current = next;
         bool playing = next == State.Running;
         // 条件 ? A : B 表示条件成立选 A，否则选 B。
@@ -108,10 +170,18 @@ public class FPSRange : MonoBehaviour
     {
         // 先把键鼠读到 controls，后面各模块看到的是同一帧输入。
         controls.Read();
+        // 连续试玩只在用户主动选择后开启。结算页等待三秒，按 Esc 可直接退出。
+        if ((LoopBot || WaitingForPolicy) && (Current == State.Won || Current == State.Lost))
+        {
+            if (controls.Pause) ResetRound();
+            else if (controls.Restart) RestartRound();
+            else if (Application.isFocused) AdvanceLoop(Time.deltaTime);
+            return;
+        }
         if(controls.Attachments || (customizing && controls.Pause)) { ToggleLoadout(); return; }
         // 改枪时只更新展示姿势，不推进比赛时间，也不处理移动和射击。
         if(customizing) { weapon.Preview(true); return; }
-        if(controls.Restart) { BeginRound(); return; }
+        if(controls.Restart) { RestartRound(); return; }
         if(Current != State.Running) return;
         // 即使没按 Esc，鼠标意外解锁也会暂停。
         if(controls.Pause || Cursor.lockState != CursorLockMode.Locked)
@@ -123,21 +193,49 @@ public class FPSRange : MonoBehaviour
         Step(controls,Time.deltaTime);
     }
 
+    // 上一局已完成计分和存盘，下一局会重新生成路线、装填弹药并复位靶子。
+    void AdvanceLoop(float dt)
+    {
+        NextRoundIn -= dt;
+        if (NextRoundIn > 0) return;
+        // 不阻塞主线程。最多额外等十二秒，超时沿用已有策略。
+        NextRoundIn = 0;
+        WaitingForPolicy = true;
+        waitTime += dt;
+        pollIn -= dt;
+        if (pollIn > 0) return;
+        pollIn = .25f;
+        if (!RangePilot.Processed(recorder.FileName))
+        {
+            if (waitTime < 12) return;
+            Debug.LogWarning("本局学习超时，继续使用上一次可用策略。");
+        }
+        PrepareRound(State.Running, true, LoopBot);
+    }
+
     // Step 由上面的 Update 主动调用。把 dt 作为参数传进来，也方便测试固定步长。
     void Step(PlayerControls input, float dt)
     {
         // 先检查时间，所以倒计时结束这一帧不再接受射击。
         if (!round.Advance(dt)) { Change(State.Lost); return; }
         // 先根据配件修正速度并移动，再从新的视角判断有没有打中。
+        // 先看清这一帧开始时的状态，再执行操作。这样训练时不会提前知道射击结果。
+        if (AutoPlay)
+            input = pilot.Read(body.transform, view.transform, range.targets, weapon, sensitivity, dt, Goal - Score, round.Remaining);
+        recorder.Observe(body, view, weapon, range.targets, dt, sensitivity);
         movement.Tick(input, MovementAlgorithm.Speed(speed, weapon.Kit.Stats.Mobility),sensitivity,dt);
         var target = weapon.Tick(input,dt);
-        // 没打到东西或只打到墙就退出。Contains 用来确认命中的对象在靶子列表里。
-        if(!target || !range.targets.Contains(target)) return;
+        // 所有靶子的名字相同，用列表下标区分。打空或打墙都记为 -1。
+        int targetIndex = target ? range.targets.IndexOf(target) : -1;
+        var result = targetIndex >= 0 ? round.Hit(range.targets.Count) : RoundRules.HitResult.Continue;
+        // 要在计分之后、胜利结算之前记录，确保最后一枪也写入文件。
+        recorder.Tick(dt, body, view.transform, input, weapon, Score, targetIndex);
+        if (targetIndex < 0) return;
         // 隐藏代替销毁，这样下一组能直接复用同一批靶子。
         target.gameObject.SetActive(false);
         audioFx.Play(true);
         // switch 按命中结果选择分支。普通命中不需要额外操作，达到目标则结束游戏。
-        switch (round.Hit(range.targets.Count))
+        switch (result)
         {
             case RoundRules.HitResult.Won: Change(State.Won); break;
             case RoundRules.HitResult.RestoreTargets: RestoreTargets(); break;
@@ -157,6 +255,11 @@ public class FPSRange : MonoBehaviour
         // 游戏中只画准星、得分等信息。其他状态会继续往下画菜单。
         if(Current == State.Running)
         {
+            if (AutoPlay)
+            {
+                GUI.Box(new Rect(12, 76, 270, 68), (LoopBot ? "BOT LOOP" : "BOT") + "   /   " + pilot.Decision
+                    + "\n" + pilot.KitDecision + "\n" + pilot.Learning);
+            }
             RangeHud.Draw(Score,Goal,round.Remaining,weapon,round.ShowHit);
             return;
         }
@@ -167,6 +270,8 @@ public class FPSRange : MonoBehaviour
     // Unity 销毁脚本时释放鼠标并清理运行时创建的资源。
     void OnDestroy()
     {
+        recorder.Mark("exit", true);
+        predictor?.Dispose();
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         // ?. 表示对象存在才调用，避免初始化未完成时清理出错。

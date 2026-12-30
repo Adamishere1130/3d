@@ -1,0 +1,4 @@
+# 已在 Windows、Python 3.13 的独立环境中验证
+torch==2.16.0
+numpy==2.6.0
+onnx==1.24.0

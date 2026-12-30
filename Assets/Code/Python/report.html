@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DOCK 07 · 对局复盘</title>
+<style>
+*{box-sizing:border-box}body{--cyan:#57e7cc;--red:#ff976e;--line:#2a3942;background:#0c1319;color:#ecf4f5;font:15px/1.6 "Microsoft YaHei",sans-serif;margin:0}main{max-width:1180px;margin:auto;padding:32px 4%}header,.row,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+b,button,select,.value{font-variant-numeric:tabular-nums}h1,h2,p{margin:0}h1{font-size:28px}h2{font-size:17px;margin-bottom:12px}small,.note{font-size:13px;color:#a7bbc5}strong,.mint{color:var(--cyan)}.miss{color:var(--red)}.tag{letter-spacing:3px;color:var(--cyan);font:bold 13px monospace}
+section,article{border:1px solid var(--line);border-radius:14px;background:#131e26;padding:20px;min-width:0}section,.grid,.tiles{margin:16px 0}.grid,.tiles{display:grid;gap:14px;grid-template-columns:1fr 1fr}.tiles{grid-template-columns:repeat(4,1fr)}.value{font-size:27px;font-weight:600;margin:4px 0}
+select,button{background:#1b2a34;border:1px solid #3b505c;border-radius:7px;color:inherit;font:inherit;padding:7px 11px;cursor:pointer;max-width:100%}button:hover,button.active,select:focus{border-color:var(--cyan);color:var(--cyan)}button.active{background:#19433e}button.miss{color:var(--red)}
+#shots{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}#shots button{min-width:39px;padding:6px}.info{background:#0c161d;padding:14px;border-radius:8px;margin-top:12px}.legend{justify-content:flex-start;font-size:13px}.stat{display:grid;grid-template-columns:90px 1fr 116px;align-items:center;gap:12px;margin:13px 0}.stat b{text-align:right}i{background:#30424c;height:7px;display:block;border-radius:8px}i span{background:var(--cyan);height:100%;display:block;border-radius:8px}svg{width:100%;display:block;max-height:340px}svg circle{cursor:pointer}#map{background:#0d171e;border-radius:9px}summary{cursor:pointer}.scroll{overflow:auto}table{width:100%;white-space:nowrap;text-align:left;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid var(--line)}th{color:#abc0c8;font-weight:400}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}article,section{padding:14px}.value{font-size:22px}.stat{grid-template-columns:76px 1fr 96px;gap:6px}}
+</style>
+<main>
+<header><div><div class="tag">DOCK 07 / RANGE LOG</div><h1>对局复盘</h1></div><select aria-label="选择对局" id="choose"></select></header>
+<section class="row" id="overall"></section>
+<div id="detail">
+<div class="tiles" id="metrics"></div>
+<div class="grid">
+<article><h2>移动轨迹 · 俯视</h2><div id="map"></div>
+<div class="legend"><span class="mint">● 命中</span><span class="miss">● 未中</span><span>◎ 选中的一枪</span><small>坐标单位为米</small></div></article>
+<article><div class="row"><h2>逐枪回看</h2><button id="filter">只看未中</button></div>
+<div id="shots"></div><div id="shotInfo" class="info" aria-live="polite"></div>
+<p id="advice" class="note" style="margin-top:14px"></p></article>
+</div>
+<div class="grid">
+<article><h2>本局命中率</h2><div id="groups"></div><p class="note">按射击时有无方向输入分组。瞄具对齐进度达到 92% 算完全开镜。无射击时显示短横线。</p></article>
+<article><h2>动作与节奏</h2><div id="rhythm"></div><p id="quality" class="note"></p></article>
+</div>
+<section><h2>最近 20 局</h2><div class="scroll"><table><thead><tr><th>时间</th><th>结果</th><th>用时</th><th>命中 / 开枪</th><th>命中率</th><th>移动距离</th></tr></thead><tbody id="recent"></tbody></table></div></section>
+</div>
+<p class="note">仅统计有效记录。总命中率按总发数计算，胜率只统计获胜与超时。时间不含暂停。距离按水平轨迹估算，冲刺和探头按输入统计。</p>
+</main>
+<script id="data" type="application/json">__REPORT_DATA__</script>
+<script>
+// 报告内嵌本次分析的数据，离线打开也能切换对局，无须启动服务器。
+const $=id=>document.getElementById(id), {rounds,summary:s}=JSON.parse($('data').textContent);
+const pct=n=>n==null?'—':n.toFixed(2)+'%', sec=n=>n.toFixed(2)+' 秒';
+const names={won:'获胜',lost:'超时',restart:'重开',exit:'退出',menu:'返回菜单',hip:'腰射',ads:'完全开镜',transition:'开镜过渡'};
+function date(g){const a=g.name.match(/round_(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)(\d\d)/);return a?a[1]+'-'+a[2]+'-'+a[3]+' '+a[4]+':'+a[5]+':'+a[6]:'未知时间'}
+$('overall').innerHTML='<strong>全部 '+s.games+' 局</strong><span>命中 '+s.hits+' / '+s.shots+'　'+pct(s.accuracy)+'</span><span>胜场 '+s.wins+' / '+s.completed+'　'+pct(s.win_rate)+'</span><span>累计移动 '+s.distance+' 米</span>';
+let game,selected,missOnly=false;
+function render(){
+ game=rounds[Number($('choose').value)];missOnly=false;selected=game.events.findIndex(e=>!e.hit);if(selected<0)selected=0;
+ $('metrics').innerHTML=[['本局命中率',pct(game.accuracy),game.hits+' 中 / '+game.shots+' 发'],['有效时间',sec(game.seconds),names[game.result]],['移动距离',game.distance+' 米','方向输入 '+sec(game.moving_s)],['完成换弹',game.reloads.length+' 次','累计 '+sec(game.reload_s)]].map(([k,v,n])=>'<article><small>'+k+'</small><div class="value">'+v+'</div><small>'+n+'</small></article>').join('');
+ $('groups').innerHTML=[['有移动输入',e=>e.moving],['无移动输入',e=>!e.moving],...['hip','transition','ads'].map(m=>[names[m],e=>e.mode===m])].map(([k,f])=>{
+ const a=game.events.filter(f),h=a.filter(e=>e.hit).length,r=a.length?100*h/a.length:0;
+ return '<div class="stat"><span>'+k+'</span><i><span style="width:'+r+'%"></span></i><b>'+(a.length?h+'/'+a.length+' · '+r.toFixed(1)+'%':'—')+'</b></div>'}).join('');
+ const e=game.events, avg=e.length>1?sec((e.at(-1).t-e[0].t)/(e.length-1)):'—';
+ $('rhythm').innerHTML=[['首枪时间',e.length?sec(e[0].t):'—'],['平均射击间隔（含换弹）',avg],['按住冲刺并移动',sec(game.sprint_s)],['探头输入',sec(game.lean_s)],['跳跃按键',game.jumps+' 次'],['换弹时段',game.reloads.map(([a,b])=>a.toFixed(2)+'–'+b.toFixed(2)+' 秒').join('，')||'—']].map(([k,v])=>'<p class="row"><span>'+k+'</span><b>'+v+'</b></p>').join('');
+ $('quality').textContent=game.schema===1?'旧版记录按采样间隔估算，缺少开枪前的距离与角度。':'目标距离与偏差取自这一帧动作前最靠近准星的可见靶心，未必是最终命中的目标。';
+ const misses=e.filter(x=>!x.hit);
+ $('advice').textContent=misses.length?'本局 '+misses.length+' 发未中，其中 '+misses.filter(x=>x.moving).length+' 发有移动输入。点击枪号查看开火时间与位置。':e.length?'本局每一枪都命中。':'本局没有射击。';
+ draw();
+}
+// 地图按相同比例缩放 X 和 Z，选中某枪后以白圈标出射击位置。
+function draw(){
+ $('filter').textContent=missOnly?'显示全部':'只看未中';
+ const a=game.events, p=game.path, xs=p.map(v=>v[1]),zs=p.map(v=>v[2]);
+ const l=Math.min(...xs),r=Math.max(...xs),b=Math.min(...zs),t=Math.max(...zs);
+ const scale=Math.min(382/Math.max(1,r-l),214/Math.max(1,t-b)),X=x=>220+(x-(l+r)/2)*scale,Z=z=>135-(z-(t+b)/2)*scale;
+ let svg='<svg viewBox="0 0 440 270" role="img" aria-label="水平轨迹"><defs><pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" stroke="#20333f" fill="none"/></pattern></defs><rect width="440" height="270" fill="url(#grid)"/><text x="12" y="20" fill="#8ba5b6">↑ Z　→ X</text><polyline fill="none" stroke="#6696bb" stroke-width="2.5" points="'+p.map(v=>X(v[1])+','+Z(v[2])).join(' ')+'"/>';
+ $('shots').replaceChildren();
+ a.forEach((e,i)=>{if(missOnly&&e.hit)return;
+ const button=document.createElement('button');button.textContent=i+1;button.className=(e.hit?'mint':'miss')+(i===selected?' active':'');button.onclick=()=>{selected=i;draw()};$('shots').append(button);
+ svg+='<circle data-i="'+i+'" cx="'+X(e.x)+'" cy="'+Z(e.z)+'" r="4" fill="'+(e.hit?'#57e7cc':'#ff976e')+'"/>'});
+ const e=a[selected];
+ if(e)svg+='<circle cx="'+X(e.x)+'" cy="'+Z(e.z)+'" r="9" stroke="white" stroke-width="2" fill="none"/>';
+ $('map').innerHTML=svg+'</svg>';
+ $('map').querySelectorAll('[data-i]').forEach(n=>n.onclick=()=>{selected=Number(n.dataset.i);draw()});
+ $('shotInfo').innerHTML=e?'<b class="'+(e.hit?'mint':'miss')+'">第 '+(selected+1)+' 枪　'+(e.hit?'命中靶 '+e.target:'未中')+'</b>　'+sec(e.t)+'<br>'+names[e.mode]+' · '+(e.moving?'有':'无')+'移动输入 · 余弹 '+e.ammo+'<br>X '+e.x.toFixed(2)+'　Z '+e.z.toFixed(2)+(e.focus!=null?'<br>开火前靶 '+e.focus+' · '+e.distance+' 米 · 偏差 '+e.error+'°':game.schema===2?'<br>动作前没有可见靶心':''):'没有符合条件的射击。';
+}
+$('filter').onclick=()=>{missOnly=!missOnly;selected=missOnly?game.events.findIndex(e=>!e.hit):0;draw()};
+rounds.forEach((g,i)=>{const option=new Option(date(g)+' · '+names[g.result],i);$('choose').prepend(option)});
+$('choose').onchange=render;
+if(rounds.length){$('choose').value=rounds.length-1;render()}else{$('detail').hidden=true;$('overall').textContent='暂无有效记录，结束第一局后会自动更新。'}
+$('recent').innerHTML=rounds.slice(-20).reverse().map(g=>'<tr><td>'+date(g)+'</td><td>'+names[g.result]+'</td><td>'+sec(g.seconds)+'</td><td>'+g.hits+' / '+g.shots+'</td><td>'+pct(g.accuracy)+'</td><td>'+g.distance+' 米</td></tr>').join('');
+</script></html>

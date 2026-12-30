@@ -1,0 +1,37 @@
+{
+  "hits": 0,
+  "shots": 0,
+  "accuracy": null,
+  "groups": {
+    "hip": {
+      "hits": 0,
+      "shots": 0,
+      "accuracy": null
+    },
+    "transition": {
+      "hits": 0,
+      "shots": 0,
+      "accuracy": null
+    },
+    "ads": {
+      "hits": 0,
+      "shots": 0,
+      "accuracy": null
+    },
+    "moving": {
+      "hits": 0,
+      "shots": 0,
+      "accuracy": null
+    },
+    "still": {
+      "hits": 0,
+      "shots": 0,
+      "accuracy": null
+    }
+  },
+  "games": 0,
+  "wins": 0,
+  "completed": 0,
+  "win_rate": null,
+  "distance": 0
+}

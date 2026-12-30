@@ -24,6 +24,39 @@ internal sealed class Loadout
     public bool HasLight=>slots[4].Active.lamp;
     public int Tab=>tab;
 
+    // 只读取已装备的编号。顺序为瞄具、枪口、握把、弹匣和侧导轨。
+    // 机器人试算属性只读取预制体数据，不生成模型，也不保存到 PlayerPrefs。
+    public int SlotCount => slots.Length;
+    public int OptionCount(int slot) => slots[slot].Count;
+    public WeaponStats PreviewStats(int slot, int index)
+        => StatFormula.Calculate(slots, false, slot, slots[slot].Item(index));
+
+    int[] playerSlots;
+    int playerTab;
+    bool playerLight;
+
+    // 连续试玩只在进入时保存一次。退出机器人模式后恢复玩家的配件、页签和灯光。
+    public void SetBotMode(bool active)
+    {
+        if (active == (playerSlots != null)) return;
+        if (active)
+        {
+            playerSlots = new int[slots.Length];
+            for (int i = 0; i < slots.Length; i++) playerSlots[i] = slots[i].Index;
+            playerTab = tab;
+            playerLight = lit;
+            return;
+        }
+        for (int i = 0; i < slots.Length; i++)
+            if (slots[i].Index != playerSlots[i]) Select(i, playerSlots[i], false);
+        tab = playerTab;
+        lit = playerLight;
+        playerSlots = null;
+        RefreshLight();
+    }
+
+    public int SlotIndex(int slot) => slots[slot].Index;
+
     // 创建整套配件和灯光。Transform gun 是所有配件共用的枪身父节点。
     public Loadout(Transform gun)
     {
@@ -68,8 +101,8 @@ internal sealed class Loadout
     // slot 表示哪个槽，index 表示这个槽里的第几件，编号都从零开始。
     public void Select(int slot,int index,bool save=true)
     {
-        tab=slot;
-        slots[slot].Equip(index,save);
+        if (save) tab = slot;
+        slots[slot].Equip(index, save && playerSlots == null);
         // 每次真正换件都重算整套属性，避免重复穿脱时数值不断累加。
         Stats=StatFormula.Calculate(slots);
         // 弹匣是第 4 个槽，索引为 3。备用件也要切成同一款，避免换弹中途模型突然改变。
@@ -86,7 +119,7 @@ internal sealed class Loadout
         GameUI.SetOrigin(22*scale, Screen.height*.5f-245*scale, scale);
         GameUI.Bar(0,0,384,490,new Color(.024f,.046f,.065f,.97f));
         var label=GameUI.Bold(23);
-        GUI.Label(new Rect(18,15,350,40),"M4A1    /    LOADOUT",label);
+        GUI.Label(new Rect(18,15,350,40),playerSlots == null ? "M4A1    /    LOADOUT" : "BOT    /    TEMPORARY",label);
         var button=new GUIStyle(GUI.skin.button){fontSize=13,fontStyle=FontStyle.Bold};
         Color accent=new(.29f,1,.82f);
         // 遍历所有页签，用不同背景色突出当前页。点击页签只切分类。

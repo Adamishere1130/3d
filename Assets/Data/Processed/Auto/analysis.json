@@ -1,0 +1,56 @@
+{
+  "hits": 120,
+  "shots": 120,
+  "accuracy": 100.0,
+  "groups": {
+    "hip": {
+      "hits": 30,
+      "shots": 30,
+      "accuracy": 100.0
+    },
+    "transition": {
+      "hits": 0,
+      "shots": 0,
+      "accuracy": null
+    },
+    "ads": {
+      "hits": 90,
+      "shots": 90,
+      "accuracy": 100.0
+    },
+    "moving": {
+      "hits": 54,
+      "shots": 54,
+      "accuracy": 100.0
+    },
+    "still": {
+      "hits": 66,
+      "shots": 66,
+      "accuracy": 100.0
+    }
+  },
+  "games": 6,
+  "wins": 6,
+  "completed": 6,
+  "win_rate": 100.0,
+  "distance": 60.86,
+  "latest": {
+    "name": "round_20261229_215612_275_477c1c205a3f463984eb49f596493add.csv",
+    "schema": 2,
+    "result": "won",
+    "seconds": 7.073587,
+    "shots": 20,
+    "hits": 20,
+    "accuracy": 100.0,
+    "distance": 6.52,
+    "moving_s": 2.71,
+    "sprint_s": 0.0,
+    "lean_s": 0.0,
+    "jumps": 0,
+    "reload_s": 0.0,
+    "style": 0,
+    "goal": 20,
+    "kit": 1,
+    "reload_count": 0
+  }
+}

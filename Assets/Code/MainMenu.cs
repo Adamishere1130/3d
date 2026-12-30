@@ -31,6 +31,7 @@ internal static class MainMenu
             FPSRange.State.Won => "RANGE CLEAR",
             _ => "TIME UP"
         };
+        if (game.AutoPlay) title = (game.LoopBot ? "LOOP   /   " : "BOT   /   ") + title;
         style.normal.textColor = new Color(.22f, 1, .91f);
         GUI.Label(new Rect(-220, -121, 440, 38), title, style);
 
@@ -48,18 +49,24 @@ internal static class MainMenu
     {
         bool home = state == FPSRange.State.Menu;
         bool paused = state == FPSRange.State.Paused;
-        string primary = home ? "START" : paused ? "RESUME" : "TRY AGAIN";
+        // 首页左侧手动开局，右侧自动演示。中途可按 Esc 返回主菜单换模式。
+        if (home)
+        {
+            if (GUI.Button(new Rect(-130, -40, 126, 38), "START")) game.BeginRound();
+            if (GUI.Button(new Rect(4, -40, 126, 38), "BOT   /   1 ROUND")) game.BeginAutoRound();
+            if (GUI.Button(new Rect(-130, 5, 126, 34), "LOADOUT   [ T ]")) game.ToggleLoadout();
+            if (GUI.Button(new Rect(4, 5, 126, 34), "BOT LOOP")) game.BeginBotLoop();
+            return;
+        }
+        string primary = paused ? "RESUME" : game.WaitingForPolicy ? "LEARNING..." : game.LoopBot
+            ? $"NEXT ROUND   /   {Mathf.CeilToInt(game.NextRoundIn)}s" : "TRY AGAIN";
         if (GUI.Button(new Rect(-130, -40, 260, 38), primary))
         {
             // 继续游戏保留分数和弹药，开始或重试则重新初始化。
             if (paused) game.ResumeRound();
-            else game.BeginRound();
+            else game.RestartRound();
         }
-        if (GUI.Button(new Rect(-130, 5, 260, 34), home ? "LOADOUT    [ T ]" : "MAIN MENU"))
-        {
-            if (home) game.ToggleLoadout();
-            else game.ResetRound();
-        }
+        if (GUI.Button(new Rect(-130, 5, 260, 34), game.AutoPlay ? "STOP BOT   /   MAIN MENU" : "MAIN MENU")) game.ResetRound();
     }
 
     // 这里的文字只是提示，真正的按键读取在 PlayerControls.cs。
