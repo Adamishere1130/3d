@@ -5,6 +5,14 @@ using UnityEngine;
 internal sealed class Loadout
 {
     // 五个页签按下标对应瞄具、枪口、握把、弹匣和侧导轨。调整顺序时需要同步检查下方索引。
+    internal static readonly string[] SlotNames={"TopRail","Muzzle","Grip","Magazine","Side"};
+    public string ItemId(int slot) => slots[slot].Active.name;
+    public int Find(int slot,string id)
+    {
+        for(int i=0;i<OptionCount(slot);i++)
+            if(slots[slot].Item(i).name==id) return i;
+        return -1;
+    }
     readonly string[] tabs={"OPTICS","MUZZLE","GRIP","MAG","SIDE"};
     readonly AttachmentSystem[] slots;
     // spare 是换弹时手里拿的新弹匣。lamp 是真正照亮场景的灯光组件。
@@ -48,7 +56,7 @@ internal sealed class Loadout
             return;
         }
         for (int i = 0; i < slots.Length; i++)
-            if (slots[i].Index != playerSlots[i]) Select(i, playerSlots[i], false);
+            if (slots[i].Index != playerSlots[i]) ActorActions.Equip(this,i,playerSlots[i]);
         tab = playerTab;
         lit = playerLight;
         playerSlots = null;
@@ -60,13 +68,11 @@ internal sealed class Loadout
     // 创建整套配件和灯光。Transform gun 是所有配件共用的枪身父节点。
     public Loadout(Transform gun)
     {
-        slots=new[]{new AttachmentSystem(gun,"TopRail"),new AttachmentSystem(gun,"Muzzle"),
-            new AttachmentSystem(gun,"Grip"),new AttachmentSystem(gun,"Magazine"),
-            new AttachmentSystem(gun,"Side")};
-        // 用同一个公式分别计算基础配置和已装备配置，让数值条能比较两者。
+        slots=System.Array.ConvertAll(SlotNames,slot=>new AttachmentSystem(gun,slot));
         factory=StatFormula.Calculate(slots,true);
         Stats=StatFormula.Calculate(slots);
         // 备用弹匣使用同一份配件清单但挂在 Spare 节点，可以和枪上的弹匣独立运动。
+        if(!gun) return;
         spare=new AttachmentSystem(gun,"Magazine","Spare");
         lamp=new GameObject("Weapon light").AddComponent<Light>();
         lamp.transform.SetParent(gun,false);
@@ -99,15 +105,15 @@ internal sealed class Loadout
     public void ToggleLight(){lit=!lit;RefreshLight();}
 
     // slot 表示哪个槽，index 表示这个槽里的第几件，编号都从零开始。
-    public void Select(int slot,int index,bool save=true)
+    internal void Install(int slot,int index,bool save)
     {
         if (save) tab = slot;
         slots[slot].Equip(index, save && playerSlots == null);
         // 每次真正换件都重算整套属性，避免重复穿脱时数值不断累加。
         Stats=StatFormula.Calculate(slots);
         // 弹匣是第 4 个槽，索引为 3。备用件也要切成同一款，避免换弹中途模型突然改变。
-        if(slot==3) spare.Equip(index,false);
-        if(slot==4) RefreshLight();
+        if(slot==3 && spare!=null) spare.Equip(index,false);
+        if(slot==4 && lamp) RefreshLight();
     }
 
     // 绘制改枪面板。返回 true 表示点击了完成，FPSRange 会退出展示模式。
@@ -139,7 +145,7 @@ internal sealed class Loadout
             // 鼠标移到未装备的按钮上只预览数值，真正点击才会调用 Select 换件。
             if(i!=group.Index && rect.Contains(Event.current.mousePosition)) preview=group.Item(i);
             if(GUI.Button(rect,(group.Index==i?" +   ":"")+group.Title(i),button))
-                Select(tab,i);
+                ActorActions.Equip(this,tab,i,true);
         }
         GUI.backgroundColor=Color.white;
         label.fontSize=14;

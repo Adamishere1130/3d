@@ -6,13 +6,28 @@ using UnityEngine;
 internal sealed class WeaponMotion
 {
     // stride 和 breath 记录周期走到了哪里，其余变量记录走路、跑步和横移的程度。
-    float stride, walk, run, strafe, breath;
+    float stride, walk, run, strafe, breath, landing, fallSpeed;
+    Vector2 lag;
     // 重开时清空上一局的节奏和强度。
-    public void Reset() => stride = walk = run = strafe = breath = 0;
+    public void Reset()
+    {
+        stride=walk=run=strafe=breath=landing=fallSpeed=0;
+        lag=Vector2.zero;
+    }
 
     // 根据角色真正走出的速度更新，顶着墙按 W 时不会按全速跑步来晃枪。
-    public void Tick(CharacterController body, float dt)
+    public void Tick(CharacterController body, float dt, Vector2 look)
     {
+        // 转身时枪身略晚跟上，落地短暂下沉；两者都不会改变子弹射线。
+        var turn=Vector2.ClampMagnitude(look/Mathf.Max(.001f,dt)/1800f,1);
+        lag=Vector2.Lerp(lag,turn,1-Mathf.Exp(-19*dt));
+        landing*=Mathf.Exp(-14*dt);
+        if(body.isGrounded)
+        {
+            landing=Mathf.Max(landing,Mathf.InverseLerp(3,9,fallSpeed));
+            fallSpeed=0;
+        }
+        else fallSpeed=Mathf.Max(fallSpeed,-body.velocity.y);
         // 转回角色自己的坐标系后，x 是左右速度，z 是前后速度。
         var v = body.transform.InverseTransformDirection(body.velocity);
         // 只计算水平速度。离地时目标强度变成零，让步伐逐渐消失。
@@ -39,15 +54,13 @@ internal sealed class WeaponMotion
         float amount=walk*(1+.8f*run);
         // localPosition 是相对于父物体的位置。+= 表示在原位置上再加一段偏移。
         gun.localPosition += strength * new Vector3(
-            .002f*Mathf.Sin(breath)+.011f*step*amount-.009f*strafe,
-            .0024f*Mathf.Cos(breath*.85f)+.008f*rise*amount-.025f*run,
+            .002f*Mathf.Sin(breath)+.008f*step*amount-.008f*strafe-.012f*lag.x,
+            .0024f*Mathf.Cos(breath*.85f)+.006f*rise*amount-.025f*run-.025f*landing-.009f*lag.y,
             -.005f*Mathf.Cos(2*stride)*amount-.02f*run);
         // 旋转用四元数相乘来叠加，这里把以度为单位的三个角度转换成旋转。
         gun.localRotation *= Quaternion.Euler(strength*new Vector3(
-            .75f*amount*Mathf.Cos(2*stride)+6*run,
-            .8f*amount*Mathf.Cos(stride)-7*run,
+            .75f*amount*Mathf.Cos(2*stride)+6*run+1.2f*lag.y+2*landing,
+            .8f*amount*Mathf.Cos(stride)-7*run-1.7f*lag.x,
             -1.35f*amount*step-3*strafe-9*run));
     }
 }
-
-

@@ -1,18 +1,24 @@
-# FPS 算法修改指南
+# FPS 代码入口
 
-建议先改 MovementAlgorithm.cs。Play 时从 FPSRange.Step 进入每帧逻辑。PlayerControls.Read 读取按键，PlayerMovement 处理角色碰撞，RangeWeapon 负责射线、音效和动画。这里的类由代码直接调用，无需挂到场景。
+| 文件 | 修改内容 |
+| --- | --- |
+| PlayerControls.cs | 键盘和鼠标绑定 |
+| DuelBrain.cs | 单挑机器人每帧选择哪些动作 |
+| RangePilot.cs | 自动打靶决策 |
+| ActorActions.cs | 共用指令 ActionInput、移动、探头、视角、瞄准、射击、换弹、改装和受伤 |
 
-| 想改的效果 | 入口 | 输入和结果 |
-| --- | --- | --- |
-| 走路、跑步、跳跃 | MovementAlgorithm.Displacement | direction 为世界方向，speed 为配件修正后的米/秒，dt 为秒。返回本帧位移，外部不会再乘 dt |
-| 灵敏度和 Q/E 探头 | LookAlgorithm.MouseDelta、LeanOffset、Roll | 鼠标增量换算成角度，探头位置用局部坐标，墙面检测会限制实际偏移 |
-| 连射、空仓和手动换弹 | FireControl.Tick | 每帧返回 None、Shot 或 Reloaded。Progress 给动画提供换弹进度 |
-| 枪口上跳、随机偏移和回正 | RecoilAlgorithm.Fire、Tick | Fire 收到两个随机样本，Tick 返回叠加了鼠标压枪的角度增量。先判定命中，再施加后坐力 |
-| 配件叠加 | StatFormula.Calculate | 基础、预览和实战共用。射速为发/分钟，开镜时间为毫秒，换弹时长为秒 |
-| 倒计时、命中、胜负 | RoundRules.Advance、Hit | 时间耗尽优先。达到目标分数时结束，否则每清完一组靶子刷新一次 |
+三种输入都交给 ActorActions.Tick(input, dt)。每帧每个角色只执行一次。下面是写在 DuelBrain.Read 里的决策示例，返回 command 后游戏会自动执行。
 
-## 第一个练习
+```csharp
+command.Move = Vector3.right;    // D
+command.Lean = -1;               // Q
+command.Aim = visible;           // 鼠标右键
+command.Fire = visible && !loading && reaction <= 0 && pause <= 0;
+command.Reload = actor.Gun.Ammo == 0;
+```
 
-给 MovementAlgorithm 增加一个 Vector3 horizontal 字段，Reset 时清零。在 Displacement 中用 Vector3.MoveTowards 让 horizontal 每帧向目标水平速度靠近，最大变化量为加速度乘 dt。返回水平速度和竖直速度之和乘 dt。保持重力和跳跃逻辑不变。
+输入对象会重复使用，松开按键时也要写入 false 或 0。Look 是鼠标增量，两边都乘以相同的 Sensitivity。
 
-测试时比较直走、斜走、松键、跳跃落地和重新开局。斜走不应额外加速，重开后不应继承上局速度。需要让惯性在撞墙后消失时，可从 PlayerMovement 传入 motor.velocity 作为上一帧的实际速度。
+单挑双方各有一个 Loadout。玩家通过面板选件，机器人通过 DuelPolicy.Equip 读取推荐，两者都调用 ActorActions.Equip 和 StatFormula.Calculate。基础数值相同，最终属性取决于各自的配件。每人的生命值、弹量、后坐力和冷却独立。改基础伤害看 ActorActions 的常量，改基础速度和灵敏度看 FPSRange 的 Inspector。共用运动、射速和后坐力的公式在 Algorithms 目录。RangeWeapon 和 DuelRobot 分别负责第一人称和第三人称表现。
+
+1v1 学习战术和五个槽位的配件选择。单独的自动打靶模式保留原来的配装探索，退出时会恢复玩家配件。

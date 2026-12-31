@@ -26,19 +26,22 @@ internal static class MainMenu
     {
         string title = game.Current switch
         {
-            FPSRange.State.Menu => "DOCK 07   /   TARGET DRILL",
+            FPSRange.State.Menu => "DOCK 07   /   ARENA",
             FPSRange.State.Paused => "PAUSED",
             FPSRange.State.Won => "RANGE CLEAR",
             _ => "TIME UP"
         };
+        if (game.Versus) title = game.Current == FPSRange.State.Paused ? "DUEL PAUSED" :
+            game.Current == FPSRange.State.Won ? "DUEL WON" : "DUEL LOST";
         if (game.AutoPlay) title = (game.LoopBot ? "LOOP   /   " : "BOT   /   ") + title;
         style.normal.textColor = new Color(.22f, 1, .91f);
         GUI.Label(new Rect(-220, -121, 440, 38), title, style);
 
         // $ 允许在字符串中放变量，冒号后的 0 指定显示为整数。
         string subtitle = game.Current == FPSRange.State.Menu
-            ? $"{FPSRange.Goal} DRONES   /   {game.roundSeconds:0} SECONDS"
-            : $"{game.Score} HITS    /    {shots} SHOTS";
+            ? $"DUEL   100 HP      /      DRILL   {FPSRange.Goal} IN {game.roundSeconds:0}s"
+            : $"{game.Score} HITS    /    {shots} SHOTS    /    BEST STREAK  {game.BestChain}";
+        if (game.Versus) subtitle = $"YOU  {game.Duel.Health} HP    /    SENTRY  {game.Duel.Enemy} HP    /    {game.Duel.Hits} HITS";
         style.fontSize = 15;
         style.normal.textColor = Color.white;
         GUI.Label(new Rect(-220, -80, 440, 30), subtitle, style);
@@ -52,10 +55,14 @@ internal static class MainMenu
         // 首页左侧手动开局，右侧自动演示。中途可按 Esc 返回主菜单换模式。
         if (home)
         {
-            if (GUI.Button(new Rect(-130, -40, 126, 38), "START")) game.BeginRound();
+            if (GUI.Button(new Rect(-130, -40, 126, 38), "DRONE DRILL")) game.BeginRound();
             if (GUI.Button(new Rect(4, -40, 126, 38), "BOT   /   1 ROUND")) game.BeginAutoRound();
             if (GUI.Button(new Rect(-130, 5, 126, 34), "LOADOUT   [ T ]")) game.ToggleLoadout();
             if (GUI.Button(new Rect(4, 5, 126, 34), "BOT LOOP")) game.BeginBotLoop();
+            var tint = GUI.backgroundColor;
+            GUI.backgroundColor = new Color(.2f,1,.82f);
+            if (GUI.Button(new Rect(-130,44,260,32),"1v1   /   PLAYER VS SENTRY")) game.BeginDuel();
+            GUI.backgroundColor = tint;
             return;
         }
         string primary = paused ? "RESUME" : game.WaitingForPolicy ? "LEARNING..." : game.LoopBot
@@ -73,7 +80,7 @@ internal static class MainMenu
     static void DrawHelp(GUIStyle style)
     {
         style.fontSize = 13;
-        GUI.Label(new Rect(-224, 54, 448, 28), "WASD MOVE   Q/E LEAN   SHIFT RUN   SPACE JUMP   ESC PAUSE", style);
-        GUI.Label(new Rect(-224, 82, 448, 28), "LMB  FIRE     RMB  AIM     R  RELOAD     ENTER  RESTART", style);
+        GUI.Label(new Rect(-224, 77, 448, 28), "WASD MOVE   Q/E LEAN   SHIFT RUN   SPACE JUMP   ESC PAUSE", style);
+        GUI.Label(new Rect(-224, 100, 448, 28), "LMB  FIRE     RMB  AIM     R  RELOAD     ENTER  RESTART", style);
     }
 }

@@ -21,17 +21,23 @@ internal sealed class AttachmentSystem
     public string Title(int i) => catalog[i].title;
     public WeaponAttachment Active => catalog[selected];
 
+    // 训练和实战都使用同样的资源名和顺序，避免新增配件导致旧编号错位。
+    public static WeaponAttachment[] Catalog(string slot)
+    {
+        var items=Array.FindAll(Resources.LoadAll<WeaponAttachment>("Attachments/"+slot),x=>x.slot==slot);
+        Array.Sort(items,(a,b)=>string.CompareOrdinal(a.name,b.name));
+        return items;
+    }
+
     // 构造时传入枪身和槽位名。node 可省略，备用弹匣则使用单独的节点名。
     public AttachmentSystem(Transform weapon,string slot,string node=null)
     {
-        // ?? 表示左边没提供名字时使用右边的 slot。SetParent 的 false 保留本地坐标。
+        catalog=Catalog(slot);
+        // 第三人称由 DuelRobot 显示，槽位仅持有数据。永远不读写玩家偏好。
+        if(!weapon) return;
         mount=new GameObject(node??slot).transform;
         mount.SetParent(weapon,false);
         key="Atlas.M4A1."+slot;
-        // 从 Resources/Attachments 对应子目录加载，只保留 slot 字段匹配的配件。
-        catalog=Array.FindAll(Resources.LoadAll<WeaponAttachment>("Attachments/"+slot),x=>x.slot==slot);
-        // 按资源名排序，保证相同资源集合下按钮顺序稳定。数组第 0 项还用作基础数值。
-        Array.Sort(catalog,(a,b)=>string.CompareOrdinal(a.name,b.name));
         instances=new GameObject[catalog.Length];
         // PlayerPrefs 是本机简单存档。找不到上次保存的名称时回到第 0 项，每个槽至少需要一件资源。
         string saved=PlayerPrefs.GetString(key,"02_Holo");
@@ -43,6 +49,7 @@ internal sealed class AttachmentSystem
     {
         // 下标小于零或超过数组范围就直接退出，避免访问不存在的位置。
         if(index<0 || index>=catalog.Length) return;
+        if(!mount) { selected=index; return; }
         if(instances[selected]) instances[selected].SetActive(false);
         selected=index;
         // 第一次选择才用 Instantiate 从预制体创建实例。下次再选只需重新显示。
@@ -62,6 +69,3 @@ internal sealed class AttachmentSystem
     }
 
 }
-
-
-

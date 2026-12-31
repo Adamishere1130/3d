@@ -104,6 +104,8 @@ internal static class TrainingBridge
     {
         CollectFolder("Rounds");
         CollectFolder("AutoRounds");
+        // 单挑独立归档，避免与靶场样本混在一起。
+        CollectFolder("DuelRounds");
     }
 
     static void CollectFolder(string folder)
@@ -190,12 +192,36 @@ internal static class TrainingBridge
         if (EditorUtility.DisplayDialog("对局数据", text, "打开复盘报告", "关闭")) OpenReport();
     }
 
+    // 每次启动 Python 前导出真实目录。资源名用作历史 ID，界面标题只用于展示。
+    [Serializable]
+    sealed class PartInfo
+    {
+        public string id,title,slot;
+        public float fov,reload;
+        public int ads,kick,horizontal,rpm,speed,capacity,reloadMs;
+        public PartInfo(WeaponAttachment a)
+        {
+            id=a.name; title=a.title; slot=a.slot;
+            fov=a.aimFov; reload=a.reloadDuration;
+            ads=a.adsMs; kick=a.recoilPercent; horizontal=a.horizontalPercent;
+            rpm=a.rpmDelta; speed=a.speedPercent; capacity=a.capacity; reloadMs=a.reloadMs;
+        }
+    }
+    [Serializable]
+    sealed class Catalog
+    {
+        public string[] slots=Loadout.SlotNames;
+        public PartInfo[] parts=Loadout.SlotNames.SelectMany(AttachmentSystem.Catalog)
+            .Select(a=>new PartInfo(a)).ToArray();
+    }
+
     static void Launch()
     {
         CollectRounds();
         string python = Path.Combine(RuntimeFolder, ".venv", "Scripts", "python.exe");
         if (!File.Exists(python)) throw new FileNotFoundException("请先按 Assets/Code/Python/README.md 安装环境。");
         Directory.CreateDirectory(Output);
+        File.WriteAllText(Path.Combine(Output,"duel_parts.json"),JsonUtility.ToJson(new Catalog()));
         string rounds = Rounds;
         string log = Path.Combine(Output, "last.log");
         File.WriteAllText(log, "");
@@ -238,6 +264,8 @@ internal static class TrainingBridge
             string path = "Assets/Data/Processed/Auto/" + name;
             if (File.Exists(path)) AssetDatabase.ImportAsset(path);
         }
+        const string duelPath = "Assets/Data/Processed/Duel/policy.json";
+        if (File.Exists(duelPath)) AssetDatabase.ImportAsset(duelPath);
         Debug.Log(ReadReport() + "\n" + log);
         if (Stamp() != "" && Stamp() != SessionState.GetString(Key + "before", "")) ImportModel();
         return false;

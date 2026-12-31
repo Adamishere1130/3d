@@ -11,6 +11,7 @@ internal sealed class RoundRecorder
         "mouse_dx,mouse_dy,aim,zoom,trigger,reload_key,reloading,ammo,shots,hits,accuracy_pct,target_id," +
         "schema,step,focus_id,"; 
     int botStyle, botGoal;
+    DuelMatch duel;
     public string FileName { get; private set; }
     readonly float[] observation = new float[PlayerObservation.Count];
     readonly StringBuilder line = new(640);
@@ -20,12 +21,13 @@ internal sealed class RoundRecorder
     bool reloading;
     string lastPose, lastTotals;
 
-    public void Begin(CharacterController body, Transform eyes, RangeWeapon weapon, bool automatic, int style, int goal)
+    public void Begin(CharacterController body, Transform eyes, RangeWeapon weapon, bool automatic, int style, int goal, DuelMatch match = null)
     {
         try
         {
-            // 两类数据从创建时就分开。旧文件名不变，Python 默认只读取玩家目录。
-            string folder = Path.Combine(Application.persistentDataPath, automatic ? "AutoRounds" : "Rounds");
+            // 三类数据从创建时就分开。旧文件名不变，Python 默认只读取玩家目录。
+            duel = match;
+            string folder = Path.Combine(Application.persistentDataPath, duel != null ? "DuelRounds" : automatic ? "AutoRounds" : "Rounds");
             Directory.CreateDirectory(folder);
             // 时间方便查找，随机编号防止快速重开时覆盖旧文件。
             string name = $"round_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid():N}.csv";
@@ -35,14 +37,15 @@ internal sealed class RoundRecorder
             botGoal = automatic ? goal : 0;
             botStyle = style;
             // 仅在机器人文件里记录策略，最后的观测列和玩家格式不变。
-            file.WriteLine(Header + (automatic ? "bot_style,bot_goal," : "") + PlayerObservation.Columns);
+            // 仅单挑写入机器人的战术和装备，保留玩家输入特征的列顺序。
+            file.WriteLine(Header + (duel != null ? "duel_style,duel_rules,sentry_parts,player_hp,sentry_hp,sentry_shots," : automatic ? "bot_style,bot_goal," : "") + PlayerObservation.Columns);
             time = 0;
             step = 0;
             nextFlush = 1;
             focus = -1;
             shots = weapon.Shots;
             reloading = weapon.Reloading;
-            Snapshot("start", body, eyes, new PlayerControls(), weapon, 0, -1);
+            Snapshot("start", body, eyes, new ActionInput(), weapon, 0, -1);
             file.Flush();
             Debug.Log("本局记录已创建 " + path);
         }
@@ -59,7 +62,7 @@ internal sealed class RoundRecorder
     }
 
     // 与 Observe 配对。这里的分数和弹药已经包含本帧开火结果。
-    public void Tick(float dt, CharacterController body, Transform eyes, PlayerControls input,
+    public void Tick(float dt, CharacterController body, Transform eyes, ActionInput input,
         RangeWeapon weapon, int hits, int targetIndex)
     {
         if (file == null) return;
@@ -82,7 +85,7 @@ internal sealed class RoundRecorder
     }
 
     // x/y/z 是实际位置，move_x/z 是玩家想走的方向。撞墙时可以看出两者的区别。
-    void Snapshot(string kind, CharacterController body, Transform eyes, PlayerControls input,
+    void Snapshot(string kind, CharacterController body, Transform eyes, ActionInput input,
         RangeWeapon weapon, int hits, int targetIndex)
     {
         var p = body.transform.position;
@@ -101,6 +104,11 @@ internal sealed class RoundRecorder
     {
         line.Clear();
         line.Append(FormattableString.Invariant($"{time:F6},{kind},{lastPose},{movement},{actions},{lastTotals},{targetIndex},2,{step},{(frame ? focus : -1)}"));
+        if (duel != null)
+        {
+            line.Append(',').Append(duel.Plan.style).Append(",3,").Append(duel.Equipped)
+                .Append(',').Append(duel.Health).Append(',').Append(duel.Enemy).Append(',').Append(duel.Shots);
+        }
         if (botGoal > 0) line.Append(',').Append(botStyle).Append(',').Append(botGoal);
         // 控制事件没有本帧输入，用空列保持每行宽度相同。
         if (frame)

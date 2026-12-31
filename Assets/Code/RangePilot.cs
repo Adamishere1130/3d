@@ -5,7 +5,7 @@ using UnityEngine;
 internal sealed class RangePilot
 {
     // 单独保留一份模拟输入，玩家的 Esc 暂停、T 改枪仍由 FPSRange 处理。
-    readonly PlayerControls command = new();
+    readonly ActionInput command = new();
     Transform focus;
     public string Decision { get; private set; } = "SEARCH";
     public string KitDecision { get; private set; } = "";
@@ -59,7 +59,7 @@ internal sealed class RangePilot
         for (int i = 0; i < kit.SlotCount; i++)
         {
             if (kit.SlotIndex(i) == plan.slots[i]) continue;
-            kit.Select(i, plan.slots[i], false);
+            ActorActions.Equip(kit,i,plan.slots[i]);
             swaps++;
         }
         Style = plan.style;
@@ -108,7 +108,7 @@ internal sealed class RangePilot
                 chosen = i;
             }
             if (best - baseline < 1) continue;
-            kit.Select(slot, chosen, false);
+            ActorActions.Equip(kit,slot,chosen);
             changes++;
         }
         KitDecision = (changes == 0 ? "KEEP KIT" : "SWAP " + changes)
@@ -174,7 +174,7 @@ internal sealed class RangePilot
         return best;
     }
 
-    public PlayerControls Read(Transform body, Transform eye, List<Transform> targets,
+    public ActionInput Read(Transform body, Transform eye, List<Transform> targets,
         RangeWeapon weapon, float sensitivity, float dt, int remaining, float seconds)
     {
         // 每帧先松开上一帧的模拟按键，防止换靶或失去视线后仍然开火。
@@ -228,7 +228,7 @@ internal sealed class RangePilot
 
         reaction -= dt;
         if (reaction > 0) return command;
-        float gain = LookAlgorithm.MouseDelta(Vector2.right, sensitivity, scoped).x;
+        float gain = sensitivity * weapon.LookGain;
         if (Mathf.Abs(gain) < .00001f) return command;
         command.Look = Vector2.ClampMagnitude(error * (1 - Mathf.Exp(-22 * dt)), 145f * dt) / gain;
 

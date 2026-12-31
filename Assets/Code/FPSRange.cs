@@ -33,7 +33,23 @@ public class FPSRange : MonoBehaviour
     readonly RoundRecorder recorder = new();
     CharacterController body;
     RangeBuilder range;
-    PlayerMovement movement;
+    DroneDrill drill;
+    internal DuelMatch Duel { get; private set; }
+    public bool Versus { get; private set; }
+    string pendingDuel;
+    public void BeginDuel()
+    {
+        // 返回主菜单再点单挑，也要确认上一局已被 Python 处理。
+        if (!DuelPolicy.Ready(pendingDuel))
+        {
+            NextRoundIn=0;
+            WaitingForPolicy=true;
+            return;
+        }
+        PrepareRound(State.Running,false,false,true);
+    }
+    public int BestChain => drill?.Best ?? 0;
+    ActorActions actor;
     RangeWeapon weapon;
     WeaponAudio audioFx;
 
@@ -45,11 +61,11 @@ public class FPSRange : MonoBehaviour
         range.Build(view);
         // GetComponent 从脚本所在的物体上找组件，view.transform 则记录相机的位置和旋转。
         body = GetComponent<CharacterController>();
-        movement = new PlayerMovement(body, view.transform);
+        drill = new DroneDrill(range.targets, body);
+        actor = new ActorActions(body,this,new Loadout(range.Gun));
+        Duel = new DuelMatch(range,body,this,actor);
         audioFx = new WeaponAudio(gameObject.AddComponent<AudioSource>());
-        weapon = new RangeWeapon(view,range.Gun,range.Flash,audioFx);
-        // += 在这里表示订阅事件。每开一枪，武器就会通知后坐力模块。
-        weapon.Fired += movement.ApplyRecoil;
+        weapon = new RangeWeapon(actor,view,range.Gun,range.Flash,audioFx);
         ResetRound();
     }
 
@@ -63,19 +79,24 @@ public class FPSRange : MonoBehaviour
 
     internal void RestartRound()
     {
+        if (Versus && (Current==State.Won || Current==State.Lost))
+        {
+            BeginDuel();
+            return;
+        }
         if (AutoPlay && (Current == State.Won || Current == State.Lost))
         {
             NextRoundIn = 0;
             WaitingForPolicy = true;
             return;
         }
-        PrepareRound(State.Running, AutoPlay, LoopBot);
+        PrepareRound(State.Running, AutoPlay, LoopBot, Versus);
     }
 
     // 暂停后只恢复游戏状态，不能重新装弹或重置分数。
     internal void ResumeRound() => Change(State.Running);
 
-    void PrepareRound(State next, bool automatic = false, bool loop = false)
+    void PrepareRound(State next, bool automatic = false, bool loop = false, bool versus = false)
     {
         // 下局首次请求预测时再加载，避免训练完成后沿用上一局的模型。
         predictor?.Dispose();
@@ -91,15 +112,24 @@ public class FPSRange : MonoBehaviour
         WaitingForPolicy = false;
         waitTime = pollIn = 0;
         pilot.Reset();
-        movement.Reset();
+        actor.Spawn(new Vector3(0,.02f,-3),Quaternion.identity);
+        view.transform.SetPositionAndRotation(actor.Eye,actor.View);
         round.Reset(roundSeconds);
-        RestoreTargets();
+        Versus = versus;
+        if (versus) pendingDuel=null;
+        Duel.Reset(versus);
+        if (versus)
+        {
+            foreach(var drone in range.targets) drone.gameObject.SetActive(false);
+            Physics.SyncTransforms();
+        }
+        else RestoreTargets();
         // 只允许 AI 在开局前改装。确定弹匣后再装填，避免战斗途中凭空补弹。
         if (automatic)
             pilot.Equip(weapon.Kit, range.targets, view.transform.position, Goal, roundSeconds, previousMissRate);
         weapon.Reset();
         Change(next);
-        if (next == State.Running) recorder.Begin(body, view.transform, weapon, AutoPlay, pilot.Style, Goal);
+        if (next == State.Running) recorder.Begin(body, view.transform, weapon, AutoPlay, pilot.Style, Goal, Versus ? Duel : null);
     }
 
     // foreach 依次取出列表中的每一个靶子。SetActive(true) 让被击中的靶子重新出现。
@@ -115,22 +145,23 @@ public class FPSRange : MonoBehaviour
             if (!asset) return null;
             predictor = new PlayerModel(asset);
         }
-        PlayerObservation.Capture(modelState, body, view, weapon, range.targets, Time.deltaTime, sensitivity);
+        PlayerObservation.Capture(modelState, body, view, weapon, Versus ? Duel.Targets : range.targets, Time.deltaTime, sensitivity);
         return predictor.Predict(modelState);
     }
 
     void RestoreTargets()
     {
-        foreach(var target in range.targets) target.gameObject.SetActive(true);
+        drill.BeginWave(Score);
     }
 
     // 把状态和鼠标操作放在一起，避免菜单弹出后鼠标仍被锁在屏幕中央。
     void Change(State next)
     {
         if (next == State.Won) recorder.Mark("won", true);
-        else if (next == State.Lost) recorder.Mark("lost", true, roundSeconds);
+        else if (next == State.Lost) recorder.Mark("lost", true, Versus ? -1 : roundSeconds);
         else if (Current == State.Running && next == State.Paused) recorder.Mark("pause");
         else if (Current == State.Paused && next == State.Running) recorder.Mark("resume");
+        if (Versus && (next==State.Won || next==State.Lost)) pendingDuel=recorder.FileName;
         Current = next;
         bool playing = next == State.Running;
         // 条件 ? A : B 表示条件成立选 A，否则选 B。
@@ -171,7 +202,7 @@ public class FPSRange : MonoBehaviour
         // 先把键鼠读到 controls，后面各模块看到的是同一帧输入。
         controls.Read();
         // 连续试玩只在用户主动选择后开启。结算页等待三秒，按 Esc 可直接退出。
-        if ((LoopBot || WaitingForPolicy) && (Current == State.Won || Current == State.Lost))
+        if (WaitingForPolicy || (LoopBot && (Current == State.Won || Current == State.Lost)))
         {
             if (controls.Pause) ResetRound();
             else if (controls.Restart) RestartRound();
@@ -205,28 +236,45 @@ public class FPSRange : MonoBehaviour
         pollIn -= dt;
         if (pollIn > 0) return;
         pollIn = .25f;
-        if (!RangePilot.Processed(recorder.FileName))
+        bool duelNext=Versus || Current==State.Menu;
+        if (duelNext ? !DuelPolicy.Ready(pendingDuel) : !RangePilot.Processed(recorder.FileName))
         {
             if (waitTime < 12) return;
             Debug.LogWarning("本局学习超时，继续使用上一次可用策略。");
         }
-        PrepareRound(State.Running, true, LoopBot);
+        PrepareRound(State.Running, !duelNext, LoopBot, duelNext);
     }
 
     // Step 由上面的 Update 主动调用。把 dt 作为参数传进来，也方便测试固定步长。
-    void Step(PlayerControls input, float dt)
+    void Step(ActionInput input, float dt)
     {
-        // 先检查时间，所以倒计时结束这一帧不再接受射击。
-        if (!round.Advance(dt)) { Change(State.Lost); return; }
-        // 先根据配件修正速度并移动，再从新的视角判断有没有打中。
-        // 先看清这一帧开始时的状态，再执行操作。这样训练时不会提前知道射击结果。
+        // 先决定输入，再执行一次动作。靶场机器人、玩家使用相同的第一人称流程。
+        if (!Versus)
+        {
+            if (!round.Advance(dt)) { Change(State.Lost); return; }
+            drill.Tick(dt);
+        }
         if (AutoPlay)
             input = pilot.Read(body.transform, view.transform, range.targets, weapon, sensitivity, dt, Goal - Score, round.Remaining);
-        recorder.Observe(body, view, weapon, range.targets, dt, sensitivity);
-        movement.Tick(input, MovementAlgorithm.Speed(speed, weapon.Kit.Stats.Mobility),sensitivity,dt);
-        var target = weapon.Tick(input,dt);
+        recorder.Observe(body,view,weapon,Versus ? Duel.Targets : range.targets,dt,sensitivity);
+        int before = weapon.Shots;
+        var target = actor.Tick(input,dt);
+        view.transform.SetPositionAndRotation(actor.Eye,actor.View);
+        weapon.Present(input,dt);
+        // 模式只决定命中后如何扣血或计分。
+        if (Versus)
+        {
+            bool hit = Duel.Hit(target);
+            if (hit) audioFx.Play(true);
+            if (Duel.Enemy > 0) Duel.Tick(dt);
+            recorder.Tick(dt,body,view.transform,input,weapon,Duel.Hits,hit ? 0 : -1);
+            if (Duel.Enemy <= 0) Change(State.Won);
+            else if (Duel.Health <= 0) Change(State.Lost);
+            return;
+        }
         // 所有靶子的名字相同，用列表下标区分。打空或打墙都记为 -1。
         int targetIndex = target ? range.targets.IndexOf(target) : -1;
+        if (weapon.Shots > before) drill.Shot(targetIndex >= 0);
         var result = targetIndex >= 0 ? round.Hit(range.targets.Count) : RoundRules.HitResult.Continue;
         // 要在计分之后、胜利结算之前记录，确保最后一枪也写入文件。
         recorder.Tick(dt, body, view.transform, input, weapon, Score, targetIndex);
@@ -247,6 +295,11 @@ public class FPSRange : MonoBehaviour
     {
         // 初始化还没结束时没有武器对象，先跳过绘制以免访问空引用。
         if(weapon == null) return;
+        if(WaitingForPolicy && (Versus || Current==State.Menu))
+        {
+            GUI.Box(new Rect(Screen.width*.5f-135,Screen.height*.5f-20,270,40),"LEARNING...    /    ESC  MENU");
+            return;
+        }
         if(customizing)
         {
             if(weapon.Kit.Draw()) ToggleLoadout();
@@ -260,7 +313,8 @@ public class FPSRange : MonoBehaviour
                 GUI.Box(new Rect(12, 76, 270, 68), (LoopBot ? "BOT LOOP" : "BOT") + "   /   " + pilot.Decision
                     + "\n" + pilot.KitDecision + "\n" + pilot.Learning);
             }
-            RangeHud.Draw(Score,Goal,round.Remaining,weapon,round.ShowHit);
+            if (Versus) RangeHud.Draw(0,Goal,0,weapon,Duel.Confirmed,drill,Duel);
+            else RangeHud.Draw(Score,Goal,round.Remaining,weapon,round.ShowHit,drill);
             return;
         }
         // 首页、暂停和结算的显示与按钮行为都在 MainMenu.cs。
@@ -276,6 +330,7 @@ public class FPSRange : MonoBehaviour
         Cursor.visible = true;
         // ?. 表示对象存在才调用，避免初始化未完成时清理出错。
         audioFx?.Dispose();
+        Duel?.Dispose();
         range?.Dispose();
     }
 }

@@ -5,6 +5,7 @@ from pathlib import Path
 import traceback
 
 from bot_learning import learn
+from duel_learning import learn_duels
 from analysis import write_reports
 from data_loader import FEATURES, ACTIONS, load_rounds
 
@@ -40,6 +41,7 @@ def main(folder):
     # 保存索引和列名，无需在工程里复制一整套原始录像数据。
     OUTPUT.mkdir(parents=True, exist_ok=True)
     # 机器人先独立完成复盘，不依赖玩家的 PyTorch 环境。
+    learn_duels(folder.parent / "DuelRounds", DATA / "Processed" / "Duel", OUTPUT / "duel_v1.json")
     learn(folder.parent / "AutoRounds", DATA / "Processed" / "Auto", OUTPUT / "bot_history.json")
     import algorithm
     index, history, batches = [], [], []
@@ -100,3 +102,4 @@ if __name__ == "__main__":
             except Exception:
                 traceback.print_exc()
                 raise SystemExit(1)
+

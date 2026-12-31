@@ -11,12 +11,13 @@ internal sealed class RangeBuilder
     public readonly List<Transform> targets = new();
     readonly List<Material> paints = new();
     Transform field;
+    internal Transform Field => field;
     // Gun 和 Flash 生成后提供给 RangeWeapon，用来移动枪身和显示火光。
     public Transform Gun { get; private set; }
     public Transform Flash { get; private set; }
 
     // 把六位十六进制颜色转换成材质。glow 没传时默认为 0，正数则开启自发光。
-    Material Paint(string hex,float glow=0)
+    internal Material Paint(string hex,float glow=0)
     {
         // out var color 用来接收颜色解析的输出。着色器决定表面如何响应光线。
         ColorUtility.TryParseHtmlString("#"+hex,out var color);
@@ -27,7 +28,7 @@ internal sealed class RangeBuilder
     }
 
     // 通用零件工厂。传入父节点、名字、局部位置、尺寸和材质，返回生成物体的 Transform。
-    Transform Part(Transform parent,string title,Vector3 pos,Vector3 size,Material mat,
+    internal Transform Part(Transform parent,string title,Vector3 pos,Vector3 size,Material mat,
         bool solid=false,PrimitiveType shape=PrimitiveType.Cube)
     {
         var obj=GameObject.CreatePrimitive(shape);

@@ -83,3 +83,20 @@ RangePilot.Read 每帧更新动作。MOVE + HIP 是移动腰射，HOLD + HIP 是
 胜局得 60 分，加最多 20 分命中率和 20 分速度奖励。超时按进度最多给 45 分。先试不同组合，之后用平均分和样本数决定是否继续探索。偶尔试出较差成绩是正常的。HUD 的 N 是已学习局数，TEST 是探索，BEST 是选用当前高分组合。配置和统计保存在 Assets/Data/Processed/Auto/policy.json。每次同步按现有 CSV 重新统计，同一文件只计一次。Python/output/bot_history.json 是解析缓存。
 
 只有带打法标记、实际配件全局一致且正常结算的机器人局才计分。提前结束或缺少标记的旧局只保留复盘。若要手动更新，在 Tools → FPS 选择 Sync rounds and train。发布版仅记录 CSV，自动学习由 Unity 编辑器启动。
+
+### 单挑学习
+
+选择 1v1 后，完整单挑局保存在 Assets/Data/DuelRounds。结束时 TrainingBridge 启动 pipeline.py，duel_learning.py 读取每局数据，输出 Assets/Data/Processed/Duel/policy.json。只在编辑器中自动运行，不需要开启 TRAINING_ENABLED。中途退出只保存，不计分。旧版没有机器人配置，仍可计算玩家习惯。缓存 Python/output/duel_v1.json 可重建。
+
+profile 是最近最多 80 局的加权统计。moving 是移动时间占比，strafe 和 bias 是左右移动输入强度和偏向，push 是进入场地 z 大于 3 区域的时间占比，lean 是探头占比。ads 是完全开镜的射击占比，automatic 是相邻枪间隔小于 0.24 秒的比例，accuracy 是命中率。没有开枪的局不计入射击偏好。
+
+单挑双方基础数值相同，各自独立配装。DuelPolicy.cs 的 style 0、1、2 分别对应侧移、守角和短停变向。results 统计三种打法。所有完整记录用于分析习惯，duel_rules 为 2 或 3 的对局参与战术评分。评分由习惯匹配、相似对局表现和探索奖励共同决定。机器人胜局加 0.7，血量差贡献 0 到 0.3。得分不是胜率。策略开局时固定，只通过游戏内视线判断目标。连续重开时最多额外等 12 秒，超时使用上次结果。
+
+手感调节可查看 Algorithms/MovementAlgorithm.cs 的加速度，ActorActions.cs 的 LookGain 和开镜时长，Algorithms/RecoilAlgorithm.cs 的连射曲线，以及 WeaponMotion.cs 的枪身惯性。
+
+
+### 单挑独立改枪
+
+TrainingBridge 每次同步时把可用配件的资源名和游戏属性导出到 Python/output/duel_parts.json。duel_learning.py 的 preference 根据玩家习惯和配件属性估计起始分，select_parts 再按相似对局的实战表现和尝试次数逐槽选择。每局可能保留原件。评分是历史关联，不能单独证明某件配件导致胜负。
+
+策略的 parts 按瞄具、枪口、握把、弹匣、侧导轨排列，equipment 给出名称，part_results 给出各候选件的评分、试用次数和胜局数。DuelPolicy.Equip 通过共用函数装配，不会写入玩家偏好。找不到推荐时使用该槽位的第一个选项。CSV 中 duel_rules 为 3 的单挑记录用 sentry_parts 保存机器人实际装备，旧记录不计入单件胜负。
