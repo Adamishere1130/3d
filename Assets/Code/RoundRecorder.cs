@@ -10,8 +10,9 @@ internal sealed class RoundRecorder
     const string Header = "time_s,event,x,y,z,yaw_deg,pitch_up_deg,move_x,move_z,sprint,jump,grounded,lean," +
         "mouse_dx,mouse_dy,aim,zoom,trigger,reload_key,reloading,ammo,shots,hits,accuracy_pct,target_id," +
         "schema,step,focus_id,"; 
-    int botStyle, botGoal;
+
     DuelMatch duel;
+    Loadout recordedKit;
     public string FileName { get; private set; }
     readonly float[] observation = new float[PlayerObservation.Count];
     readonly StringBuilder line = new(640);
@@ -21,24 +22,21 @@ internal sealed class RoundRecorder
     bool reloading;
     string lastPose, lastTotals;
 
-    public void Begin(CharacterController body, Transform eyes, RangeWeapon weapon, bool automatic, int style, int goal, DuelMatch match = null)
+    public void Begin(CharacterController body, Transform eyes, RangeWeapon weapon, DuelMatch match)
     {
         try
         {
-            // 三类数据从创建时就分开。旧文件名不变，Python 默认只读取玩家目录。
+            // 自战独立存档，防止把机器人 A 误当成玩家。
             duel = match;
-            string folder = Path.Combine(Application.persistentDataPath, duel != null ? "DuelRounds" : automatic ? "AutoRounds" : "Rounds");
+            recordedKit=weapon.Kit;
+            string folder = Path.Combine(Application.persistentDataPath, match.SelfPlay ? "SelfPlayRounds" : "DuelRounds");
             Directory.CreateDirectory(folder);
             // 时间方便查找，随机编号防止快速重开时覆盖旧文件。
             string name = $"round_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid():N}.csv";
             string path = Path.Combine(folder, name);
             file = new StreamWriter(path, false, new UTF8Encoding(true));
             FileName = name;
-            botGoal = automatic ? goal : 0;
-            botStyle = style;
-            // 仅在机器人文件里记录策略，最后的观测列和玩家格式不变。
-            // 仅单挑写入机器人的战术和装备，保留玩家输入特征的列顺序。
-            file.WriteLine(Header + (duel != null ? "duel_style,duel_rules,sentry_parts,player_hp,sentry_hp,sentry_shots," : automatic ? "bot_style,bot_goal," : "") + PlayerObservation.Columns);
+            file.WriteLine(Header+"weapon,sentry_weapon,duel_style,duel_rules,sentry_parts,player_hp,sentry_hp,sentry_shots,"+DuelMatch.Columns+PlayerObservation.Columns);
             time = 0;
             step = 0;
             nextFlush = 1;
@@ -104,12 +102,14 @@ internal sealed class RoundRecorder
     {
         line.Clear();
         line.Append(FormattableString.Invariant($"{time:F6},{kind},{lastPose},{movement},{actions},{lastTotals},{targetIndex},2,{step},{(frame ? focus : -1)}"));
+        line.Append(',').Append(recordedKit.Profile.Name);
         if (duel != null)
         {
-            line.Append(',').Append(duel.Plan.style).Append(",3,").Append(duel.Equipped)
+            line.Append(',').Append(duel.GunName).Append(',').Append(duel.Plan.style).Append(",5,").Append(duel.Equipped)
                 .Append(',').Append(duel.Health).Append(',').Append(duel.Enemy).Append(',').Append(duel.Shots);
+            duel.AppendState(line);
         }
-        if (botGoal > 0) line.Append(',').Append(botStyle).Append(',').Append(botGoal);
+
         // 控制事件没有本帧输入，用空列保持每行宽度相同。
         if (frame)
         {
@@ -127,15 +127,18 @@ internal sealed class RoundRecorder
         try
         {
             if (finalSeconds >= 0) time = finalSeconds;
-            // 留空 8 个移动字段和 5 个操作字段。-1 表示这一行没有命中靶子。
+            // 留空 8 个移动字段和 5 个操作字段。-1 表示这一行没有命中对手。
             Write(kind, ",,,,,,,", ",,,,", -1);
             file.Flush();
             if (end)
             {
+#if UNITY_EDITOR
+                string source = ((FileStream)file.BaseStream).Name;
+#endif
                 Close();
 #if UNITY_EDITOR
                 // 必须先关闭 CSV，Python 才能读到最后一行。发布版只保留本地记录。
-                TrainingBridge.Request();
+                TrainingBridge.RoundClosed(source);
 #endif
             }
         }

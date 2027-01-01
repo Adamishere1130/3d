@@ -18,7 +18,7 @@ internal static class TrainingBridge
     static readonly string Output = Path.Combine(RuntimeFolder, "output");
     static readonly string Candidate = Path.Combine(Output, "PlayerAI.onnx");
     // Unity 的 Project 窗口只显示 Assets 下的文件。对局结束后才导入，避免每一帧都刷新资源。
-    static readonly string Rounds = Path.Combine(Application.dataPath, "Data", "Rounds");
+    static readonly string Rounds = Path.Combine(Application.dataPath, "Data", "DuelRounds");
     const string IndexPath = "Assets/Data/Processed/dataset.json";
     const string AnalysisPath = "Assets/Data/Processed/analysis.json";
     const string ReportPath = "Assets/Data/Processed/report.html";
@@ -102,9 +102,7 @@ internal static class TrainingBridge
     // 打开写入中的 CSV 会遇到共享冲突，等这局结束时再同步。
     static void CollectRounds()
     {
-        CollectFolder("Rounds");
-        CollectFolder("AutoRounds");
-        // 单挑独立归档，避免与靶场样本混在一起。
+        CollectFolder("SelfPlayRounds");
         CollectFolder("DuelRounds");
     }
 
@@ -176,15 +174,6 @@ internal static class TrainingBridge
         else Request();
     }
 
-    // 自动试玩使用独立报告，避免影响玩家胜率。
-    [MenuItem("Tools/FPS/Open auto play report")]
-    static void OpenAutoReport()
-    {
-        const string path = "Assets/Data/Processed/Auto/report.html";
-        if (File.Exists(path)) Application.OpenURL(new Uri(Path.GetFullPath(path)).AbsoluteUri);
-        else Debug.Log("请先完成一局自动试玩，等待同步后再打开。");
-    }
-
     [MenuItem("Tools/FPS/Show round stats")]
     static void ShowStats()
     {
@@ -210,29 +199,62 @@ internal static class TrainingBridge
     [Serializable]
     sealed class Catalog
     {
+        // 新枪加入 GunProfile 后 Python 自动收到同一份枪型清单。
+        public string[] weapons=GunProfile.All.Select(g=>g.Name).ToArray();
         public string[] slots=Loadout.SlotNames;
         public PartInfo[] parts=Loadout.SlotNames.SelectMany(AttachmentSystem.Catalog)
             .Select(a=>new PartInfo(a)).ToArray();
     }
 
-    static void Launch()
+    // 退出 Play 或关闭编辑器时可能没有下一帧。同步落盘后立即启动独立进程。
+    // 只用磁盘上的目录和配件清单，避免在场景销毁过程中调用资源导入接口。
+    public static void RoundClosed(string source)
     {
-        CollectRounds();
+        try
+        {
+            string mode = Path.GetFileName(Path.GetDirectoryName(source));
+            string directory = Path.Combine(Application.dataPath, "Data", mode);
+            Directory.CreateDirectory(directory);
+            string dest = Path.Combine(directory, Path.GetFileName(source));
+            if (!File.Exists(dest))
+            {
+                File.Copy(source, dest + "~", true);
+                File.Move(dest + "~", dest);
+            }
+            Launch(true,mode=="SelfPlayRounds");
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("原始记录已保存，稍后补同步 " + e.Message);
+            Request();
+        }
+    }
+
+    static void Launch(bool closingRound = false,bool selfPlay = false)
+    {
+        if (!closingRound) CollectRounds();
         string python = Path.Combine(RuntimeFolder, ".venv", "Scripts", "python.exe");
         if (!File.Exists(python)) throw new FileNotFoundException("请先按 Assets/Code/Python/README.md 安装环境。");
         Directory.CreateDirectory(Output);
-        File.WriteAllText(Path.Combine(Output,"duel_parts.json"),JsonUtility.ToJson(new Catalog()));
+        if (!closingRound)
+        {
+            string catalog = Path.Combine(Output, "duel_parts.json");
+            File.WriteAllText(catalog + "~", JsonUtility.ToJson(new Catalog()));
+            if (File.Exists(catalog)) File.Replace(catalog + "~", catalog, null);
+            else File.Move(catalog + "~", catalog);
+        }
         string rounds = Rounds;
         string log = Path.Combine(Output, "last.log");
-        File.WriteAllText(log, "");
+        // 日志由取得写锁的 Python 进程打开。
         // 只接受本次成功运行生成的模型，不会把旧文件当成新训练结果。
         SessionState.SetString(Key + "before", Stamp());
         var start = new ProcessStartInfo
         {
             FileName = python, WorkingDirectory = Root, UseShellExecute = false, CreateNoWindow = true,
-            Arguments = "-B -X utf8 pipeline.py --rounds \"" + rounds + "\" --log \"" + log + "\""
+            Arguments = "-B -X utf8 pipeline.py " + (selfPlay?"--self-play ":"") + "--rounds \"" + rounds + "\" --log \"" + log + "\""
         };
         using var process = Process.Start(start);
+        SessionState.SetBool(Key+"selfPlay",selfPlay);
         SessionState.SetInt(Key + "pid", process.Id);
     }
 
@@ -256,14 +278,16 @@ internal static class TrainingBridge
             Debug.LogError("Python 未完成。请检查 Python/output/last.log\n" + log);
             return false;
         }
+        if(SessionState.GetBool(Key+"selfPlay",false))
+        {
+            // 自战直接读磁盘上的原子策略。不要在每局重新导入所有真人报告。
+            AssetDatabase.ImportAsset("Assets/Data/Processed/Duel/policy.json");
+            return false;
+        }
+        AssetDatabase.Refresh(ImportAssetOptions.Default);
         AssetDatabase.ImportAsset(IndexPath, ImportAssetOptions.ForceSynchronousImport);
         AssetDatabase.ImportAsset(AnalysisPath, ImportAssetOptions.ForceSynchronousImport);
         AssetDatabase.ImportAsset(ReportPath, ImportAssetOptions.ForceSynchronousImport);
-        foreach (string name in new[] { "analysis.json", "report.html", "policy.json" })
-        {
-            string path = "Assets/Data/Processed/Auto/" + name;
-            if (File.Exists(path)) AssetDatabase.ImportAsset(path);
-        }
         const string duelPath = "Assets/Data/Processed/Duel/policy.json";
         if (File.Exists(duelPath)) AssetDatabase.ImportAsset(duelPath);
         Debug.Log(ReadReport() + "\n" + log);

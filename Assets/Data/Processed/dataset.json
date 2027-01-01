@@ -1,5 +1,5 @@
 {
-  "folder": "C:\\Users\\User\\3d\\Assets\\Data\\Rounds",
+  "folder": "C:\\Users\\User\\3d\\Assets\\Data\\DuelRounds",
   "features": [
     "dt_s",
     "before_x",
@@ -51,11 +51,903 @@
     "trigger",
     "reload_key"
   ],
-  "rounds": [],
+  "rounds": [
+    {
+      "name": "round_20261230_225627_863_62ac58e3d4aa42758669a3dde0c6a745.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 4.904155,
+      "shots": 18,
+      "hits": 3,
+      "frames": 2953
+    },
+    {
+      "name": "round_20261230_225633_601_0ab1704f32ce4ac98a292c33f20fb7c6.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 6.420782,
+      "shots": 25,
+      "hits": 4,
+      "frames": 3665
+    },
+    {
+      "name": "round_20261230_230433_210_b211c4e43dc34e879e7f4ddc9cf13859.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 11.02842,
+      "shots": 24,
+      "hits": 3,
+      "frames": 6476
+    },
+    {
+      "name": "round_20261230_230449_590_030999dcd8bf45709713da260d907377.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 6.846184,
+      "shots": 12,
+      "hits": 4,
+      "frames": 4295
+    },
+    {
+      "name": "round_20261230_230458_518_fa4252bd0c1248669500dd6edcd27685.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 6.737139,
+      "shots": 15,
+      "hits": 4,
+      "frames": 3914
+    },
+    {
+      "name": "round_20261230_233212_497_0b842154c86e40b28e305e58df6641ea.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 1.90265,
+      "shots": 6,
+      "hits": 3,
+      "frames": 1103
+    },
+    {
+      "name": "round_20261230_233216_195_bbbebd6e0665448da56122d79e8d3330.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.409632,
+      "shots": 11,
+      "hits": 3,
+      "frames": 1264
+    },
+    {
+      "name": "round_20261230_233220_444_45fde013cddd475885032211ff985acc.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 1.933765,
+      "shots": 0,
+      "hits": 0,
+      "frames": 1059
+    },
+    {
+      "name": "round_20261230_233224_179_4547b2497874404d803ff63b29766077.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.338449,
+      "shots": 15,
+      "hits": 3,
+      "frames": 1142
+    },
+    {
+      "name": "round_20261230_233227_861_d888ce202d9441d4b940ed7509e3f2a5.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 3.413712,
+      "shots": 8,
+      "hits": 1,
+      "frames": 1852
+    },
+    {
+      "name": "round_20261230_233233_125_d34fa5c3327d48489c9894a8b474d9d0.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 2.132737,
+      "shots": 7,
+      "hits": 0,
+      "frames": 1100
+    },
+    {
+      "name": "round_20261230_233236_909_9670f92e8f3a47459198581e2e7f0ac0.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.125003,
+      "shots": 13,
+      "hits": 4,
+      "frames": 1042
+    },
+    {
+      "name": "round_20261230_233240_624_d3541c5ef0304d41890f849bc8e1523c.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 5.667937,
+      "shots": 22,
+      "hits": 4,
+      "frames": 3117
+    },
+    {
+      "name": "round_20261230_233248_200_19ee67c570b54db09b7e8b382611a5ad.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.229858,
+      "shots": 11,
+      "hits": 3,
+      "frames": 1204
+    },
+    {
+      "name": "round_20261230_234608_341_273c1cd6f1e74a2094e1803b7b5cdfc8.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.928915,
+      "shots": 8,
+      "hits": 3,
+      "frames": 1699
+    },
+    {
+      "name": "round_20261230_234613_036_2dbc8d4b514a4221b2d9c67fb21b1c86.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 1.856401,
+      "shots": 4,
+      "hits": 3,
+      "frames": 973
+    },
+    {
+      "name": "round_20261230_234616_665_08c391b6f183466d9de7fefe28896cf8.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.432339,
+      "shots": 11,
+      "hits": 3,
+      "frames": 1222
+    },
+    {
+      "name": "round_20261231_195740_137_d939882c7e1b4f638cf7bae92aabe5d5.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 2.567917,
+      "shots": 7,
+      "hits": 2,
+      "frames": 1491
+    },
+    {
+      "name": "round_20261231_195744_637_fc24919052594b0a82880a9f17b0732b.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.14433,
+      "shots": 8,
+      "hits": 4,
+      "frames": 1145
+    },
+    {
+      "name": "round_20261231_195748_072_25c7f5e4f4eb4ce2af1ebaccc2c735ba.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 3.319466,
+      "shots": 10,
+      "hits": 3,
+      "frames": 1827
+    },
+    {
+      "name": "round_20261231_195753_464_dce639b43ffe4cfab1a79652987749bd.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 5.325818,
+      "shots": 20,
+      "hits": 3,
+      "frames": 2985
+    },
+    {
+      "name": "round_20261231_195849_540_591821f792ec4cee999c552fb6c07211.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.501162,
+      "shots": 20,
+      "hits": 3,
+      "frames": 1410
+    },
+    {
+      "name": "round_20261231_200914_999_8dabc7d3a0814649888c3337d0a7a87c.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 1.127562,
+      "shots": 6,
+      "hits": 1,
+      "frames": 635
+    },
+    {
+      "name": "round_20261231_200918_038_d8733070701643b299f1457d3e4eede1.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.626398,
+      "shots": 15,
+      "hits": 4,
+      "frames": 1371
+    },
+    {
+      "name": "round_20261231_200923_137_41f8cb533a004b6797e91f1d3b0fb729.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.257743,
+      "shots": 14,
+      "hits": 4,
+      "frames": 1317
+    },
+    {
+      "name": "round_20261231_200927_061_f72979286fe44381bd2abfda8aab89dd.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 3.5123,
+      "shots": 18,
+      "hits": 3,
+      "frames": 1838
+    },
+    {
+      "name": "round_20261231_200932_902_08dd35b1dc204f559dc5a66213a48fe8.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 3.120916,
+      "shots": 15,
+      "hits": 4,
+      "frames": 1709
+    },
+    {
+      "name": "round_20261231_200937_811_3f57f8cdba0e4ec49e434119c0e2fe93.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 1.911647,
+      "shots": 8,
+      "hits": 1,
+      "frames": 1016
+    },
+    {
+      "name": "round_20261231_200941_212_5e450f3b70954d5aa531971f4d0a3151.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 1.18324,
+      "shots": 5,
+      "hits": 2,
+      "frames": 585
+    },
+    {
+      "name": "round_20261231_200944_171_f5f73b2fa432410ba15731b47570d917.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 1.369175,
+      "shots": 7,
+      "hits": 1,
+      "frames": 637
+    },
+    {
+      "name": "round_20261231_200947_302_993a2b668bdf47809f8032291eb28c43.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 1.849399,
+      "shots": 9,
+      "hits": 4,
+      "frames": 960
+    },
+    {
+      "name": "round_20261231_200951_046_63cab3ffaba549b485885a28cfdcdb20.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 1.186138,
+      "shots": 7,
+      "hits": 3,
+      "frames": 558
+    },
+    {
+      "name": "round_20261231_200955_680_53153296a37c4c11a4edbc3a1fd57552.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.167227,
+      "shots": 11,
+      "hits": 4,
+      "frames": 1267
+    },
+    {
+      "name": "round_20261231_200959_387_618a06178afc4d5a9272445ef2e7fc42.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 2.648419,
+      "shots": 16,
+      "hits": 2,
+      "frames": 1374
+    },
+    {
+      "name": "round_20261231_201004_435_32c5dbade0a7486c978ddd6de80a234e.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 1.190721,
+      "shots": 6,
+      "hits": 4,
+      "frames": 686
+    },
+    {
+      "name": "round_20261231_201007_643_8e89560d8585411191366d2af132dce8.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 0.986549,
+      "shots": 7,
+      "hits": 2,
+      "frames": 448
+    },
+    {
+      "name": "round_20261231_201010_574_753e9915d896461ba08dbcd1f54ad23b.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 1.151834,
+      "shots": 7,
+      "hits": 3,
+      "frames": 571
+    },
+    {
+      "name": "round_20261231_201013_665_07f173b42ca1449583904ece55d38a60.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 1.026948,
+      "shots": 4,
+      "hits": 2,
+      "frames": 464
+    },
+    {
+      "name": "round_20261231_201016_652_59e89fa132064b5daccd97fcf50d6fd5.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 0.806114,
+      "shots": 4,
+      "hits": 4,
+      "frames": 337
+    },
+    {
+      "name": "round_20261231_201019_178_8d510238861c4ca5897f863b879942b9.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 4.318547,
+      "shots": 27,
+      "hits": 3,
+      "frames": 2309
+    },
+    {
+      "name": "round_20261231_201025_466_d93a726420974cf4881424422b0c6b3d.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 3.024505,
+      "shots": 15,
+      "hits": 2,
+      "frames": 1744
+    },
+    {
+      "name": "round_20261231_203202_320_f67b01bae6b84a5f97189d9191ef34a1.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 2.081543,
+      "shots": 6,
+      "hits": 2,
+      "frames": 1217
+    },
+    {
+      "name": "round_20261231_203207_527_e3e71a94a0b540b09567fb4e2a299644.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 1.581819,
+      "shots": 6,
+      "hits": 2,
+      "frames": 775
+    },
+    {
+      "name": "round_20261231_203212_160_08891936adad4bf2bdce4ba3e3f854ec.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.577769,
+      "shots": 13,
+      "hits": 4,
+      "frames": 1327
+    },
+    {
+      "name": "round_20261231_203217_787_913f9872755f45758c3b4f7880776ca9.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 3.024907,
+      "shots": 22,
+      "hits": 3,
+      "frames": 1560
+    },
+    {
+      "name": "round_20261231_203223_989_4bc41a2abd614974874b6d99dcca0cd2.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 4.851979,
+      "shots": 16,
+      "hits": 4,
+      "frames": 2573
+    },
+    {
+      "name": "round_20261231_203232_096_3e8033795b0f41f19798f06d064278d3.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 1.700387,
+      "shots": 10,
+      "hits": 3,
+      "frames": 792
+    },
+    {
+      "name": "round_20261231_203236_884_e3c48eb893874a928fcf038f1fdaadb8.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 0.886453,
+      "shots": 3,
+      "hits": 1,
+      "frames": 477
+    },
+    {
+      "name": "round_20261231_203240_834_082248cab7044cce9f133b383688297c.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 3.120986,
+      "shots": 13,
+      "hits": 3,
+      "frames": 1592
+    },
+    {
+      "name": "round_20261231_203247_090_ff74b14c0adc4112bc8e428cc4ca556a.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 2.694324,
+      "shots": 20,
+      "hits": 3,
+      "frames": 1400
+    },
+    {
+      "name": "round_20261231_203253_085_df40a910a2bf484abb73f1c915bc96ea.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.827609,
+      "shots": 11,
+      "hits": 3,
+      "frames": 1411
+    },
+    {
+      "name": "round_20261231_203259_117_f832b38dae97450995be247cc21ddbda.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 1.47482,
+      "shots": 1,
+      "hits": 0,
+      "frames": 706
+    },
+    {
+      "name": "round_20261231_203303_682_bd61790515204e7f96942606924b8a1e.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 3.570111,
+      "shots": 28,
+      "hits": 2,
+      "frames": 1840
+    },
+    {
+      "name": "round_20261231_203310_432_e34703decf9d4bef96236e7e9bfe4604.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 1.494687,
+      "shots": 0,
+      "hits": 0,
+      "frames": 718
+    },
+    {
+      "name": "round_20261231_203315_125_166c4cacd68a4f6ba0585fc04face6f4.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 6.924851,
+      "shots": 23,
+      "hits": 4,
+      "frames": 3812
+    },
+    {
+      "name": "round_20261231_203325_214_6bc041901152447a9560ec86c5c79de0.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 1.856703,
+      "shots": 13,
+      "hits": 2,
+      "frames": 879
+    },
+    {
+      "name": "round_20261231_203330_282_afc9f2e2c1934de89bae80c631f8fc92.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 3.266174,
+      "shots": 18,
+      "hits": 4,
+      "frames": 1706
+    },
+    {
+      "name": "round_20261231_203336_826_43fb8ac18f1f44838639fa4b4d74af22.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 3.46211,
+      "shots": 21,
+      "hits": 3,
+      "frames": 1818
+    },
+    {
+      "name": "round_20261231_204001_415_7e904a9aff4f475285d516ab25d6aaf7.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 2.843716,
+      "shots": 18,
+      "hits": 2,
+      "frames": 1391
+    },
+    {
+      "name": "round_20261231_204625_077_9c0d4932912f4076bacf1da46be2f6ca.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 1.279973,
+      "shots": 7,
+      "hits": 6,
+      "frames": 671
+    },
+    {
+      "name": "round_20261231_204629_542_51dfab5c35414df69f8cb95e2a60f66f.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 9.464358,
+      "shots": 29,
+      "hits": 7,
+      "frames": 4825
+    },
+    {
+      "name": "round_20261231_204642_338_9969f9d9282547069198d8d833d2e7f2.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 2.390542,
+      "shots": 4,
+      "hits": 2,
+      "frames": 1068
+    },
+    {
+      "name": "round_20261231_205227_507_d2d82aed76d442288e06c76e1e11faef.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 1.934241,
+      "shots": 1,
+      "hits": 0,
+      "frames": 988
+    },
+    {
+      "name": "round_20261231_205232_912_b75d2207de2843aba4131d41a042d167.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 11.898624,
+      "shots": 40,
+      "hits": 7,
+      "frames": 6062
+    },
+    {
+      "name": "round_20261231_205248_473_b7c40da20be648bfaf809b5add732a99.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 2.865467,
+      "shots": 18,
+      "hits": 2,
+      "frames": 1298
+    },
+    {
+      "name": "round_20261231_205254_693_8189de88862548d49bed5544dc2f2ad6.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 1.773331,
+      "shots": 5,
+      "hits": 0,
+      "frames": 803
+    },
+    {
+      "name": "round_20261231_205300_196_63527a5cbb824b86a7b557c6bbcfdbed.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 2.189913,
+      "shots": 11,
+      "hits": 4,
+      "frames": 1018
+    },
+    {
+      "name": "round_20261231_205305_776_2f0d5058e0c64752a0b30e3cd29b1f75.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 5.647689,
+      "shots": 37,
+      "hits": 9,
+      "frames": 2796
+    },
+    {
+      "name": "round_20261231_205314_754_8759ff5915a14a0fa5333c603dfa7832.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 3.704992,
+      "shots": 7,
+      "hits": 1,
+      "frames": 1798
+    },
+    {
+      "name": "round_20261231_205321_898_4e41096588e44382a6af52d85a38b099.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 4.042685,
+      "shots": 19,
+      "hits": 6,
+      "frames": 1912
+    },
+    {
+      "name": "round_20261231_205329_203_c1d057c22bc1456fa3c001dec54ceb22.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 3.760482,
+      "shots": 24,
+      "hits": 8,
+      "frames": 1802
+    },
+    {
+      "name": "round_20261231_205336_295_d8dc3de659194f04a5313e1172505503.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 2.514214,
+      "shots": 13,
+      "hits": 1,
+      "frames": 1111
+    },
+    {
+      "name": "round_20261231_205342_122_fc80ec9e0e454a9fa4c59cc394af128e.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.653884,
+      "shots": 17,
+      "hits": 6,
+      "frames": 1262
+    },
+    {
+      "name": "round_20261231_205348_068_210e4d4acad64181b8c0505b4e8f8ce9.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 1.964339,
+      "shots": 8,
+      "hits": 4,
+      "frames": 876
+    },
+    {
+      "name": "round_20261231_205353_294_04cd79a8af764eba875238289b9c747d.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 3.084595,
+      "shots": 22,
+      "hits": 5,
+      "frames": 1352
+    },
+    {
+      "name": "round_20261231_205359_553_a370428721524b64a70c508cdaf00a7a.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 6.571738,
+      "shots": 19,
+      "hits": 8,
+      "frames": 3338
+    },
+    {
+      "name": "round_20261231_205409_459_636ae1a4b46f463aa93782e603fe0109.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 7.024408,
+      "shots": 29,
+      "hits": 4,
+      "frames": 3461
+    },
+    {
+      "name": "round_20261231_205419_887_0257baecff574c7985208e492a61ebb2.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 6.358011,
+      "shots": 39,
+      "hits": 13,
+      "frames": 3084
+    },
+    {
+      "name": "round_20261231_205429_835_40273ca9bf0d4248a728a1bb6a106ffe.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 3.118653,
+      "shots": 12,
+      "hits": 4,
+      "frames": 1466
+    },
+    {
+      "name": "round_20261231_205436_266_be1213570fbf4f5d807531143308be78.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 2.411114,
+      "shots": 2,
+      "hits": 0,
+      "frames": 1110
+    },
+    {
+      "name": "round_20261231_205442_026_d5d459a213174d67bcff541715cbd6ff.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 2.199717,
+      "shots": 14,
+      "hits": 4,
+      "frames": 933
+    },
+    {
+      "name": "round_20261231_205447_390_04a51c9a77e24518a4b02e60d63af6a0.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 4.31352,
+      "shots": 26,
+      "hits": 8,
+      "frames": 2093
+    },
+    {
+      "name": "round_20261231_205455_111_7f5ecca1d0c141ee896c1658bab6768e.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.498997,
+      "shots": 16,
+      "hits": 4,
+      "frames": 1140
+    },
+    {
+      "name": "round_20261231_210503_785_52a38a91c7814349bd6ccf585d46962b.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 3.705088,
+      "shots": 21,
+      "hits": 7,
+      "frames": 1923
+    },
+    {
+      "name": "round_20261231_210510_834_c037316e6a2340e5bc6d286500ad2957.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 2.187147,
+      "shots": 0,
+      "hits": 0,
+      "frames": 980
+    },
+    {
+      "name": "round_20261231_210516_332_de958708594b4a0d9f0b3cfe3570c97b.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 2.220736,
+      "shots": 2,
+      "hits": 1,
+      "frames": 951
+    },
+    {
+      "name": "round_20261231_210521_862_26ac6572b0aa44e89f260393159b3ddc.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 13.212853,
+      "shots": 31,
+      "hits": 5,
+      "frames": 6732
+    },
+    {
+      "name": "round_20261231_210538_834_7170f23c369d4259b7b0195f4ccc7d48.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 7.723392,
+      "shots": 25,
+      "hits": 5,
+      "frames": 3773
+    },
+    {
+      "name": "round_20261231_210614_868_47eecd7c644c4aa2a3d0df9a8c27f976.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.81896,
+      "shots": 22,
+      "hits": 4,
+      "frames": 1417
+    },
+    {
+      "name": "round_20261231_211455_745_4521ea2248174584940ed2b323c0b34f.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 1.748054,
+      "shots": 2,
+      "hits": 0,
+      "frames": 888
+    },
+    {
+      "name": "round_20261231_211501_033_3b78261f6974429585a9b7768211bd3c.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 4.306497,
+      "shots": 4,
+      "hits": 2,
+      "frames": 2253
+    },
+    {
+      "name": "round_20261231_211508_838_39f81dd397b64769a0ba350d7bc34e62.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 4.950083,
+      "shots": 17,
+      "hits": 5,
+      "frames": 2336
+    },
+    {
+      "name": "round_20261231_211517_282_50d79be892bf4a52a75d8f13f0a0475b.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 2.677089,
+      "shots": 12,
+      "hits": 4,
+      "frames": 1322
+    },
+    {
+      "name": "round_20261231_211524_524_6102bd1aefdb404099ae99da12e88802.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 3.231592,
+      "shots": 16,
+      "hits": 5,
+      "frames": 1522
+    },
+    {
+      "name": "round_20261231_211532_201_66cbbe83c0c74db8adc3c9788e6b4981.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 9.59273,
+      "shots": 51,
+      "hits": 10,
+      "frames": 4492
+    },
+    {
+      "name": "round_20261231_211546_803_2ed94c92fb12486a9331ed263b7ab3c2.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 1.287426,
+      "shots": 5,
+      "hits": 1,
+      "frames": 615
+    },
+    {
+      "name": "round_20261231_211553_521_feed256ee1a54c8ca68f4cd6095470bd.csv",
+      "schema": 2,
+      "result": "won",
+      "seconds": 2.119784,
+      "shots": 9,
+      "hits": 8,
+      "frames": 1046
+    },
+    {
+      "name": "round_20261231_211601_574_096ac5aab2c04cd887f824dd74c5ed27.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 1.89974,
+      "shots": 5,
+      "hits": 2,
+      "frames": 943
+    },
+    {
+      "name": "round_20261231_211609_706_0785ad4bd4e645abb963833219918e3e.csv",
+      "schema": 2,
+      "result": "lost",
+      "seconds": 2.18928,
+      "shots": 0,
+      "hits": 0,
+      "frames": 1123
+    }
+  ],
   "legacy_history": [],
-  "games": 0,
-  "frames": 0,
-  "shots": 0,
-  "hits": 0,
-  "accuracy_pct": 0
+  "games": 99,
+  "frames": 171341,
+  "shots": 1359,
+  "hits": 333,
+  "accuracy_pct": 24.5
 }

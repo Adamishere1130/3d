@@ -19,6 +19,8 @@ internal sealed class RangeWeapon
     public bool Reloading => fire.Reloading;
     // rig 管手指和弹匣，motion 管步伐晃动，body 提供实际移动速度。
     readonly ReloadRig rig;
+    readonly GunSpring spring=new();
+    float bounce;
     readonly WeaponMotion motion = new();
     readonly CharacterController body;
     // Aim 在 0 到 1 之间变化，0 表示腰射，1 表示完全开镜。
@@ -53,6 +55,7 @@ internal sealed class RangeWeapon
     {
         fire.Reset(Capacity);
         motion.Reset();
+        spring.Clear(); bounce=0;
         ResetAim();
         Pose();
     }
@@ -71,6 +74,8 @@ internal sealed class RangeWeapon
         var result=actor.Result;
         if(result==FireControl.Result.Reloaded) rig.Commit();
         if(result==FireControl.Result.Shot) audio.Play(false,Kit.Stats.Volume*.01f);
+        if(result==FireControl.Result.Shot) spring.Shot(Kit.Stats.Recoil*.01f);
+        bounce=spring.Tick(dt);
         motion.Tick(body,dt,input.Look);
         Pose();
     }
@@ -112,16 +117,16 @@ internal sealed class RangeWeapon
         float tilt = ReloadRig.Blend(progress,0,.2f)-ReloadRig.Blend(progress,.8f,1);
         // Lerp 在两个数之间按比例取值。t 为 0 用腰射视野，为 1 用当前瞄具视野。
         view.fieldOfView = Mathf.Lerp(HipFov,Optics.Active.aimFov,t);
-        float recoil=Kick*Kit.Stats.Recoil*.01f;
+        float recoil=bounce;
         // 先在腰射位置和瞄具对齐位置间插值，再加上换弹抬枪位移和开火后移。
-        gun.localPosition = Vector3.Lerp(new(.128f,-.195f,.504f),Optics.Active.eye,t)
+        gun.localPosition = Vector3.Lerp(new(.128f,-.195f,.504f),Kit.SightEye,t)
             + new Vector3(.006f*tilt,.09f*tilt,-recoil*Mathf.Lerp(.036f,.009f,t));
         gun.localRotation = Quaternion.Euler(-recoil*4*(1-t)-tilt*5,-7*(1-t)-tilt*19,-tilt*31);
         // 最后叠加走路晃动并更新手和弹匣，避免上面的基础姿势覆盖这些动作。
         motion.Apply(gun,t,tilt);
         rig.Pose(progress,Kick);
         // tip 决定火光跟随哪个枪口位置，只有刚开枪且配件允许时才显示。
-        flash.localPosition=new(0,.055f,Kit.Muzzle.tip);
+        flash.localPosition=Kit.FlashPoint;
         flash.gameObject.SetActive(Kick>.65f && !Kit.Muzzle.suppressFlash);
     }
 }

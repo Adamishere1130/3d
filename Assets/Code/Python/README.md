@@ -1,11 +1,17 @@
+## 当前玩法
+
+- PLAYER VS BOT 由玩家操作第一人称角色。按 T 改枪。
+- BOT VS BOT 从 A 的第一人称观战。两边各用独立的 DuelBrain 和网络实例。Unity 编辑器中自动循环，Esc 暂停后点 MAIN MENU 停止。
+- 真人单挑原始记录存到 Assets/Data/DuelRounds。自战存到 Assets/Data/SelfPlayRounds，机器人档案在 RobotLearning/Robot/SelfPlayRounds。自战两边的决策分别计奖，合并成一次更新，不进入玩家习惯预测。Rounds、AutoRounds 仅保留旧数据。
+
 # FPS 本地训练入门
 
 在 Unity 里双击此文件夹的 Python 文件会使用已配置的 VS Code 或 Visual Studio。在 Unity 的 Project 窗口中打开 Assets/Code/Python，从 algorithm.py 开始。也可用 Tools → FPS → Select Python algorithm 定位。文中的路径均相对项目根目录。工程已经安装独立的 Python 环境，打开 Unity 就能同步数据。所有 CSV 和模型都留在本机。
 
 ## 先跑一局
 
-1. 在 FPSRange 中点 START。开始后每个实际游戏帧记录一次，暂停和改枪只产生时间标记。每局一个 CSV。结束后自动归档到 Assets/Data/Rounds。原件保留在 Application.persistentDataPath 下的 Rounds 目录，删除归档副本后下次同步仍会从原件恢复。
-2. 获胜、超时、返回菜单、重开或正常退出时，RoundRecorder 关闭文件。编辑器中的 TrainingBridge.cs 排队运行 Assets/Code/Python/pipeline.py。Unity 编辑器关闭时不会启动 Python，下次打开会重新扫描。
+1. 在 FPSRange 选择 PLAYER VS BOT 录制玩家对局，选择 BOT VS BOT 录制机器人自战。
+2. 结束对局时编辑器启动独立 Python 进程，重新打开工程时补同步。
 3. 查看 Assets/Data/Processed/dataset.json。folder 是原始目录，rounds 是第二版有效样本清单，legacy_history 是旧局的统计。C# 读取清单里的局数、训练帧数和总命中率，在 Tools → FPS → Show round stats 中查看。缺少结束标记、空局或数据异常的文件跳过，原因见 Python/output/last.log。
 4. 在 Unity 的 Tools → FPS 菜单里，Sync rounds and train 可以手动同步，Open training folder 能定位到代码。发布的游戏只记录 CSV，不需要安装 Python。
 
@@ -64,26 +70,6 @@ Python 成功输出 Python/output/PlayerAI.onnx 后，TrainingBridge 先用临�
 
 数字按钮代表本局开枪次序。点击任意枪号或地图圆点查看当时位置。移动分组依据开枪时是否有方向输入，不等于实际位移。轨迹用 X、Z 的水平距离累加。旧版样本按相邻时间差估算动作时长，开镜进度是帧末值。新版使用帧前进度和当帧时长。只统计已完成换弹。只看未中可以逐一定位失误，但单局数据无法确定脱靶原因。
 
-## 自动试玩与长期保存
-
-在主菜单选 START 自己玩，选 BOT / 1 ROUND 自动打一局，选 BOT LOOP 连续自动试玩。机器人每局重新选择走位点，按目标可见性转向，瞄准、开火并换弹。连续模式在结算后倒计时三秒，若 Python 尚未处理本局则显示 LEARNING，最多再等十二秒，结算时按 Esc 可退出。两种模式都使用同一套命中、后坐力和换弹规则。Esc 暂停，STOP BOT / MAIN MENU 返回首页，Enter 或 TRY AGAIN 按当前模式重新开局。
-
-自动局保存在 Assets/Data/AutoRounds，通过 Tools → FPS → Open auto play report 查看。玩家目录和训练输入仍为 Assets/Data/Rounds。自动试玩不依赖训练好的模型。原始 CSV 每局一个文件，无自动清理上限。报告的最近 20 局只限制表格，顶部选择器可以切换更早的记录。磁盘容量有限，请定期备份。
-
-### 机器人怎样做决定
-
-缺少有效策略时，RangePilot.Equip 在开局前逐槽试算。远靶比例、上一局机器人脱靶率、时间压力和预计换弹次数影响配件评分。每槽收益不足 1 分就不换。SWAP 后面显示更换数量，KEEP KIT 表示保留。机器人模式中按 T 的手动调整同样只在本次试玩期间生效。返回主菜单会恢复玩家配装。
-
-RangePilot.Read 每帧更新动作。MOVE + HIP 是移动腰射，HOLD + HIP 是停步腰射，HOLD + ADS 是停步开镜，REPOSITION 表示寻找新视线，RELOAD 表示换弹。根据距离、转向误差和剩余时间切换。若余弹足以完成剩余目标，就不提前装填。每帧动作由 C# 执行，Python 在局间学习。
-
-### 逐局学习
-
-在 Unity 编辑器内选择 BOT LOOP 即可。无需开启玩家的 TRAINING_ENABLED。bot_learning.py 使用 UCB 多臂老虎机算法，为均衡、快速、稳健三种打法和均衡、轻量、稳定三套装备的九种组合打分。打法会改变换靶反应、移动速度、开镜和停步距离、稳定等待时间。KITS 的五个编号依次对应瞄具、枪口、握把、弹匣、侧导轨。
-
-胜局得 60 分，加最多 20 分命中率和 20 分速度奖励。超时按进度最多给 45 分。先试不同组合，之后用平均分和样本数决定是否继续探索。偶尔试出较差成绩是正常的。HUD 的 N 是已学习局数，TEST 是探索，BEST 是选用当前高分组合。配置和统计保存在 Assets/Data/Processed/Auto/policy.json。每次同步按现有 CSV 重新统计，同一文件只计一次。Python/output/bot_history.json 是解析缓存。
-
-只有带打法标记、实际配件全局一致且正常结算的机器人局才计分。提前结束或缺少标记的旧局只保留复盘。若要手动更新，在 Tools → FPS 选择 Sync rounds and train。发布版仅记录 CSV，自动学习由 Unity 编辑器启动。
-
 ### 单挑学习
 
 选择 1v1 后，完整单挑局保存在 Assets/Data/DuelRounds。结束时 TrainingBridge 启动 pipeline.py，duel_learning.py 读取每局数据，输出 Assets/Data/Processed/Duel/policy.json。只在编辑器中自动运行，不需要开启 TRAINING_ENABLED。中途退出只保存，不计分。旧版没有机器人配置，仍可计算玩家习惯。缓存 Python/output/duel_v1.json 可重建。
@@ -100,3 +86,51 @@ profile 是最近最多 80 局的加权统计。moving 是移动时间占比，s
 TrainingBridge 每次同步时把可用配件的资源名和游戏属性导出到 Python/output/duel_parts.json。duel_learning.py 的 preference 根据玩家习惯和配件属性估计起始分，select_parts 再按相似对局的实战表现和尝试次数逐槽选择。每局可能保留原件。评分是历史关联，不能单独证明某件配件导致胜负。
 
 策略的 parts 按瞄具、枪口、握把、弹匣、侧导轨排列，equipment 给出名称，part_results 给出各候选件的评分、试用次数和胜局数。DuelPolicy.Equip 通过共用函数装配，不会写入玩家偏好。找不到推荐时使用该槽位的第一个选项。CSV 中 duel_rules 为 3 的单挑记录用 sentry_parts 保存机器人实际装备，旧记录不计入单件胜负。
+
+
+## 单挑机器人的独立学习档案
+
+在 Unity 编辑器中，每局结束后先关闭原始 CSV，再将它复制到 Assets/Data，立即启动一次独立 Python 进程。可正常关闭编辑器，电脑需要保持运行。重新打开工程时自动扫描补漏。也可以从 Tools → FPS → Sync rounds and train 手动同步。
+
+- Assets/Data/RobotLearning/Player 和 Robot 用同名文件对齐双方。单挑看 DuelRounds，机器人自战看 SelfPlayRounds。旧版缺少的列不会补造。
+- index.json 记录来源、结局、帧数和是否有机器人动作。training.json 的 samples 是每局双方可用样本数，reinforced 只列参加过强化学习的对局。
+- 走位与开镜每 0.24 秒抽取可见时的样本，双方分别求均值再合并。退出、重开、回菜单只用于辅助学习。完整且带决策概率的单挑才有胜负奖励，generation 仍按原强化学习和目录迁移规则计数。
+- Python/output/duel_network.json 保存权重及去重清单。不要单独删除它。Unity 下局从 Assets/Data/Processed/Duel/policy.json 读取策略。查看 Python/output/last.log 末尾的 SYNC_OK 确认同步成功。
+- 强制杀进程或断电可能导致末局缺失结束标记，不能恢复未写入的动作。发布版只本地记录。
+
+
+## 新旧数据混合学习
+
+双方通过 ActorActions.Tick 更新移动、触发开火并结算一次部位伤害。机器人决定输入时可以查询身体能力，仍要经过共用执行函数。
+
+- 数据按列名读取。新增列或重排列不影响已知输入。旧记录缺少部位状态时关闭伤势输入，缺少决策概率时只参加能验证的统计或动作学习。修改字段单位、名称、枚举语义或动作空间时需要显式迁移。
+- 基础网络继续使用 20 个输入，伤势额外使用 7 个输入。旧模型没有 injuryWeights 时按零贡献处理。推理只读取角色自己的伤势。若修改部位血量上限，同步更新 robot_memory.MAX_HP 并区分适用的历史版本。
+- 升级时联合复习一次已归档动作。每局有效新样本按 75% 当前、25% 历史进行辅助学习，历史分段轮选最多 8 局。强化学习按 done 清单只给一次奖励。generation 记录强化学习版本，辅助复习不增加代数。
+- RobotLearning/training.json 的 replay.initial 表示首次复习的归档局数，updates 表示后续动作更新次数，last 是最近复习的文件名。学习使用真实对局，效果应结合多局命中率及胜率判断。
+
+
+## 下一步动向预测
+
+单挑结束时 prediction.py 统计有连续视野的历史片段。根据最近约 0.1 秒横移速度、距离、可见探头、蹲姿和开火迹象，预测约 0.24 秒后的横向位移、左右探头、蹲姿及这段时间内的射击概率。左右以观察者为准。旧记录缺少蹲姿时不计入该项分母。
+
+在 Assets/Data/Processed/Duel/prediction.json 查看分析。bins 对应不同状态，exact 是直接样本量，count 包括回退样本。validation 用最后约 20% 有效对局作时间留出测试。横移平均绝对误差以米为单位，射击概率使用 Brier 分数，两者越低越好。生产策略随后用全部有效对局生成。
+
+按住左 Ctrl 下蹲。双方使用同一姿态函数。机器人只根据可见信息更新预测，遮挡后最多 0.14 秒内尝试一发提前枪，0.18 秒后清除预测。实际开火仍受弹量、角度、冷却和遮挡限制。
+
+
+## 单局实时纠偏
+
+LiveLearning 在 Unity 内运行，不需要每帧启动 Python。每次连续观察约 0.1 秒后产生一个预测，约 0.24 秒后才用可见结果计算误差。横移以预测时的观察方向为准，开火看窗口内是否开过枪，探头和蹲姿取窗口终点。丢失视野、帧间隔过长或结束时不结算未完成的窗口。
+
+prediction.json 的 joint 有 36 组，分别对应玩家横移、距离、最近射击和机器人自身横移的组合。预测只用已经发生的动作。战术评分根据后续双方掉血差，比较向左、小幅移动、向右的表现。样本少时向中性分数收缩。走位选择仍受掩体、寻路、伤势和网络采样约束。
+
+单局修正只在当前对战生效。跨局由 Python 从双方真实动作和结果重算，不重复奖励。旧记录缺少视野或坐标时只参加原先适用的分析。Assets/Data/Processed/Duel/live_learning.json 按已完成对局汇总横移误差，baseline 为本局修正前，corrected 为修正后，单位米，越低越好。没有有效新对局时不显示平均值。原始 CSV 的 sentry_checks 递增代表又完成了预测核对。
+
+
+## 机器人循环训练
+
+在 Unity 编辑器中点 BOT VS BOT / AUTO TRAIN。每局结束将双方决策合并训练一次。训练进程把已训练文件名和新参数一起原子写入策略。Unity 核对文件名、代数和推理测试向量，下一局才会开始。双方从同一份权重各自采样和决策。
+
+自战更新 PLAYER VS BOT 使用的共享网络。真人习惯、真人复盘与胜率仍只统计 DuelRounds。自战训练跳过重复生成真人报告。机器人自战记录和旧局都保留，长时间运行会持续占用硬盘。
+
+战斗中 Esc 暂停，选择 MAIN MENU 结束循环。等待时点 STOP 或按 Esc 回菜单，已提交的 Python 训练可继续完成。等待超过 45 秒会出现重试入口，请检查 Python/output/last.log。返回主菜单恢复原来的后台运行设置。发布版没有编辑器的 Python 桥接，仍为单局观战。

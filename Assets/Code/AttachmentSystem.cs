@@ -30,7 +30,7 @@ internal sealed class AttachmentSystem
     }
 
     // 构造时传入枪身和槽位名。node 可省略，备用弹匣则使用单独的节点名。
-    public AttachmentSystem(Transform weapon,string slot,string node=null)
+    public AttachmentSystem(Transform weapon,string slot,string node=null,bool player=true)
     {
         catalog=Catalog(slot);
         // 第三人称由 DuelRobot 显示，槽位仅持有数据。永远不读写玩家偏好。
@@ -40,11 +40,14 @@ internal sealed class AttachmentSystem
         key="Atlas.M4A1."+slot;
         instances=new GameObject[catalog.Length];
         // PlayerPrefs 是本机简单存档。找不到上次保存的名称时回到第 0 项，每个槽至少需要一件资源。
+        if(!player){ Equip(0,false); return; }
         string saved=PlayerPrefs.GetString(key,"02_Holo");
         Equip(Mathf.Max(0,Array.FindIndex(catalog,x=>x.name==saved)),false);
     }
 
     // index 是新配件编号。save 默认开启，预览或同步备用弹匣时可以关闭。
+    public void Align(Vector3 offset) { if(mount) mount.localPosition=offset; }
+
     public void Equip(int index,bool save=true)
     {
         // 下标小于零或超过数组范围就直接退出，避免访问不存在的位置。

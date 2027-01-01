@@ -6,13 +6,16 @@ internal sealed class DuelRobot
 {
     public readonly Transform Arena, Root, Head, Muzzle;
     public readonly CharacterController Motor;
-    readonly Transform spine, pelvis, torso, rifle, flash, sight, magazine, spare, grip, brake, sideModule, support;
+    readonly Transform spine, pelvis, torso, rifle, flash, magazine, spare, support, socket;
     readonly Transform[] thigh=new Transform[2], shin=new Transform[2], foot=new Transform[2];
     readonly Transform[] arm=new Transform[2], forearm=new Transform[2], hand=new Transform[2];
     readonly WeaponAudio sound;
     float stride, walk, kick, breath;
     bool hideFlash;
-    Vector3 gripPoint;
+    public BodyZones Zones;
+    public readonly Loadout Kit;
+    readonly SupportFingers fingers;
+    readonly GunSpring spring=new();
     const string Path = "SentryR7/";
 
     public DuelRobot(RangeBuilder map,CharacterController player)
@@ -78,15 +81,16 @@ internal sealed class DuelRobot
         torso=Part("Torso",Root);
         pelvis=Part("Pelvis",Root);
         Head=Part("Helmet",Root);
-        rifle=Part("Carbine",Root);
-        sight=Part("Sight",rifle,new(0,.142f,.03f));
-        magazine=Part("Mag",rifle);
-        spare=Part("Mag",Root);
-        grip=Part("FrontGrip",rifle);
-        brake=Part("Brake",rifle,new(0,.078f,.467f));
-        sideModule=Part("RailUnit",rifle);
+        rifle=Joint(Root,"Rifle pivot",Vector3.zero);
+        // 将第一人称的握把原点对到机器人的右手。枪身和全部配件由同一套 Loadout 创建。
+        socket=Joint(rifle,"Weapon",new Vector3(0,.023f,.137f));
+        map.BuildReceiver(socket);
+        Kit=new Loadout(socket,false);
+        magazine=socket.Find("Magazine");
+        spare=socket.Find("Spare");
         hand[1]=Part("Trigger",rifle);
         support=hand[0]=Part("Support",rifle);
+        fingers=new SupportFingers(support);
         Muzzle=Joint(rifle,"Muzzle",new(0,.078f,.559f));
         // 闪光是沿枪口向外发散的火舌，只在实际击发时显示。
         flash=Joint(Muzzle,"Flash",Vector3.zero);
@@ -115,27 +119,16 @@ internal sealed class DuelRobot
         Arena.gameObject.SetActive(false);
     }
 
-    // 切换附件的形状和支撑手落点。数值只读取当前机器人自己的配装。
-    public void ShowKit(Loadout kit)
+    // 每次换装都从自己的配置读取实际枪口位置。
+    public void ShowKit()
     {
-        hideFlash=kit.Muzzle.suppressFlash;
-        sight.gameObject.SetActive(kit.SlotIndex(0)!=0);
-        sight.localScale=new(.95f,.95f,kit.Stats.Zoom>1.5f?1.8f:.83f);
-        magazine.localScale=new(kit.Stats.Capacity==50?1.65f:1,Mathf.Lerp(.69f,1.19f,kit.Stats.Capacity/50f),1);
-        spare.localScale=magazine.localScale;
-        gripPoint=new(0,0,kit.SlotIndex(2)==3?.204f:.234f);
-        grip.localPosition=gripPoint-Vector3.up*.014f;
-        grip.localRotation=Quaternion.Euler(kit.SlotIndex(2)==2?-14:0,0,0);
-        grip.localScale=new(1,kit.SlotIndex(2)==1?.8f:1,1);
-        sideModule.gameObject.SetActive(kit.HasLight);
-        sideModule.localPosition=new(.054f*Mathf.Sign(kit.LightSide),.072f,.302f);
-        brake.localScale=hideFlash?new(1.22f,1.22f,1.55f):Vector3.one;
-        Muzzle.localPosition=new(0,.078f,.467f+.092f*brake.localScale.z);
+        hideFlash=Kit.Muzzle.suppressFlash;
+        Muzzle.localPosition=socket.localPosition+Kit.FlashPoint;
     }
 
-    public void PlayShot(float volume) { kick=.1f; flash.Rotate(0,0,137); sound.Play(false,volume); }
-    public void Reset() { stride=kick=walk=breath=0; Pose(0,Vector3.zero,0,0,0,0); }
-    public void Dispose() => sound.Dispose();
+    public void PlayShot(float volume) { spring.Shot(Kit.Stats.Recoil*.01f); kick=.1f; flash.Rotate(0,0,137); sound.Play(false,volume); }
+    public void Reset() { spring.Clear(); stride=kick=walk=breath=0; Pose(0,Vector3.zero,0,0,0,0); }
+    public void Dispose() { fingers.Dispose(); sound.Dispose(); }
 
     // 给定肩、腕和两段长度，用余弦定理确定肘部。膝盖采用同样的解法。
     static Vector3 Bend(Vector3 a,Vector3 b,Vector3 pole,float upper,float lower)
@@ -160,55 +153,75 @@ internal sealed class DuelRobot
     public void Pose(float pitch, Vector3 lean, float sideways, float dt, float reload,float ads)
     {
         breath+=dt*2.2f;
-        stride+=sideways*dt*4.7f;
-        walk=Mathf.Lerp(walk,Mathf.Clamp01(Mathf.Abs(sideways)/2.2f),1-Mathf.Exp(-15*dt));
-        float recoil=kick*10;
+        // 前后、斜向和横移都驱动步态。保持 Pose 参数兼容旧的手部检测工具。
+        var velocity=Root.InverseTransformDirection(Motor.velocity);
+        velocity.y=0;
+        float pace=velocity.magnitude;
+        Vector3 direction=velocity.normalized;
+        stride+=pace*dt*4.7f;
+        walk=Mathf.Lerp(walk,Mathf.Clamp01(pace/2.2f),1-Mathf.Exp(-15*dt));
+        float recoil=spring.Tick(dt);
         flash.gameObject.SetActive(!hideFlash && kick>.067f);
-        flash.localScale=Vector3.one*recoil;
+        flash.localScale=Vector3.one*(kick*10);
         kick=Mathf.Max(0,kick-dt);
         float bob=.009f*walk*Mathf.Cos(stride*2)+.003f*Mathf.Sin(breath);
-        var center=new Vector3(0,1.39f+bob,0)+lean;
-        pelvis.localPosition=new Vector3(lean.x*.56f,.881f+bob,0);
+        // 上半身与枪随重心下降，脚仍落地，双膝由原来的两段关节解算弯曲。
+        float stanceDrop=Zones?.Drop??0;
+        var center=new Vector3(0,1.39f+bob-stanceDrop,0)+lean;
+        pelvis.localPosition=new Vector3(lean.x*.56f,.881f+bob-stanceDrop,0);
         var low=pelvis.localPosition+Vector3.up*.06f;
         var high=center+Quaternion.Euler(0,0,LookAlgorithm.Roll(lean.x))*Vector3.down*.245f;
         Link(spine,(low+high)*.5f,low,Vector3.forward);
         spine.localScale=new Vector3(.188f,(high-low).magnitude*.5f,.159f);
         torso.localPosition=center;
         torso.localRotation=Quaternion.Euler(pitch*.28f,-9,LookAlgorithm.Roll(lean.x));
-        Head.localPosition=new Vector3(.058f*ads,1.725f+bob-.034f*ads,.019f)+lean;
+        Head.localPosition=new Vector3(.058f*ads,1.725f+bob-stanceDrop-.034f*ads,.019f)+lean;
         Head.localRotation=Quaternion.Euler(pitch*.72f,0,LookAlgorithm.Roll(lean.x)-4*ads);
         // 举枪以肩部为轴。右手固定握把，左手在换弹时离开护木，跟随弹匣。
         float tilt=Ease(0,.23f,reload)-Ease(.79f,1,reload);
         float raise=Ease(0,.92f,ads)*(1-tilt);
         float sway=walk*(1-raise);
         var aim=Quaternion.Euler(Mathf.Clamp(pitch,-42,42)+3*(1-raise)+tilt*16-recoil*3,
-            sway*1.7f*Mathf.Sin(stride)-tilt*11,LookAlgorithm.Roll(lean.x)+tilt*28);
+            GunSpring.Drift(breath)*80*(1-raise)+sway*1.7f*Mathf.Sin(stride)-tilt*11,LookAlgorithm.Roll(lean.x)+tilt*28);
         rifle.localRotation=aim;
         rifle.localPosition=center+new Vector3(.116f-.054f*raise,.102f*raise-.012f-.037f*tilt,0)
             +aim*new Vector3(0,0,.298f-recoil*.045f);
         // 取下旧弹匣后松手，让它向下落。左手在腰侧抓住另一只弹匣，再向上推入。
-        float grab=Ease(.035f,.18f,reload)-Ease(.81f,.975f,reload);
+        hand[1].localPosition=WeaponFit.Trigger(Kit.Profile,true);
+        float grab=Ease(.055f,.17f,reload)-Ease(.835f,.955f,reload);
         float pull=Ease(.19f,.33f,reload);
         float drop=Mathf.Clamp01((reload-.33f)/.38f);
-        Vector3 seat=new(0,-.002f,.111f);
-        magazine.localPosition=seat+new Vector3(-.064f*pull-.22f*drop,-.156f*pull-1.48f*drop*drop,.078f*drop);
+        // 两个弹匣节点都以枪身为父物体。手掌跟随弹匣上的接触点，避免换弹时错位。
+        float travel=Kit.Mag.releaseDistance;
+        Vector3 pullOffset=WeaponFit.Extract(Kit.Profile,travel,pull,-.064f);
+        magazine.localPosition=pullOffset+new Vector3(-.22f*drop,-1.48f*drop*drop,.078f*drop);
         magazine.localRotation=Quaternion.Euler(-63*drop,0,105*drop);
         magazine.gameObject.SetActive(reload<.705f);
+        spare.gameObject.SetActive(reload>=.47f);
         Vector3 pouch=pelvis.localPosition+new Vector3(-.195f,.161f,.142f);
         float bring=Ease(.49f,.711f,reload);
         float insert=Ease(.711f,.8f,reload);
-        Vector3 below=seat-Vector3.up*(.166f*(1-insert));
-        Vector3 localPouch=rifle.InverseTransformPoint(Root.TransformPoint(pouch));
-        Vector3 fresh=Vector3.Lerp(localPouch,below,bring)+Vector3.left*.08f*Mathf.Sin(bring*Mathf.PI);
-        spare.position=rifle.TransformPoint(fresh);
-        spare.localRotation=Quaternion.Slerp(Quaternion.Euler(0,-15,-12),aim,bring);
-        Vector3 released=seat+new Vector3(-.064f*pull,-.156f*pull,0);
-        float transfer=Ease(.33f,.49f,reload);
-        Vector3 held=Vector3.Lerp(released,fresh,transfer);
-        Quaternion handTurn=Quaternion.Slerp(Quaternion.identity,Quaternion.Inverse(aim)*spare.localRotation,transfer);
-        support.localPosition=Vector3.Lerp(gripPoint,held+handTurn*new Vector3(-.007f,-.069f,0),grab)
-            +new Vector3(-.047f,-.072f,0)*Mathf.Sin(grab*Mathf.PI);
-        support.localRotation=Quaternion.Slerp(grip.localRotation,handTurn,grab);
+        Vector3 below=WeaponFit.Extract(Kit.Profile,travel,1-insert,0);
+        Vector3 localPouch=socket.InverseTransformPoint(Root.TransformPoint(pouch));
+        spare.localPosition=Vector3.Lerp(localPouch,below,bring)+Vector3.left*.08f*Mathf.Sin(bring*Mathf.PI);
+        spare.localRotation=Quaternion.Slerp(Quaternion.Inverse(aim)*Quaternion.Euler(0,-15,-12),Quaternion.identity,bring);
+        // 旧弹匣脱手后先保持手掌向外，再加速收回到腰包。
+        float transfer=Ease(.33f,.49f,reload+Ease(.37f,.46f,reload)*.025f);
+        var contact=WeaponFit.Contact(Kit.Mag,true);
+        Vector3 held=Vector3.Lerp(pullOffset+contact,spare.localPosition+spare.localRotation*contact,transfer);
+        var handTurn=Quaternion.Slerp(Quaternion.identity,spare.localRotation,transfer);
+        // 离开握把时先张手再向外移，接触弹匣后收指。大弹鼓托在外缘。
+        float open=Ease(.005f,.05f,reload)-Ease(.16f,.18f,reload)
+            +Ease(.312f,.338f,reload)-Ease(.445f,.468f,reload)
+            +Ease(.8f,.83f,reload)-Ease(.95f,.99f,reload);
+        float spread=Kit.Mag.drum?grab:0;
+        fingers.Curl(open*Mathf.Lerp(.83f,1.07f,grab));
+        support.localScale=new Vector3(1,1,1+.16f*grab);
+        support.localPosition=socket.localPosition+Vector3.Lerp(Kit.GripPoint+(Kit.Mag.drum && Kit.Grip.contactPitch==0?Vector3.forward*.009f:Vector3.zero),held,grab)
+            +Vector3.left*(.009f*open+.007f*spread)
+            +new Vector3(0,-.019f*(1-grab)-.006f*grab,.006f*(1-grab))*open
+            +new Vector3(-.11f,-.062f,0)*Mathf.Sin(grab*Mathf.PI);
+        support.localRotation=Quaternion.Slerp(Quaternion.Euler(Kit.Grip.contactPitch,0,0),handTurn,grab);
         for(int i=0;i<2;i++)
         {
             float s=i*2-1;
@@ -219,10 +232,12 @@ internal sealed class DuelRobot
             Link(forearm[i],elbow,wrist,Vector3.up);
             // 两脚交替落地，根节点与物理控制器间有皮肤宽度，脚底向下补偿。
             float phase=stride+i*Mathf.PI;
-            float lift=walk*Mathf.Max(0,Mathf.Cos(phase)*Mathf.Sign(sideways));
+            float lift=walk*Mathf.Max(0,Mathf.Cos(phase));
             Vector3 hip=pelvis.localPosition+new Vector3(s*.125f,0,0);
-            Vector3 ankle=new(s*.22f+.102f*walk*Mathf.Sin(phase),.095f-Mathf.Clamp(Root.position.y,0,.09f)+lift*.082f,-s*.112f);
+            Vector3 ankle=new Vector3(s*.20f,.095f-Mathf.Clamp(Root.position.y,0,.09f)+lift*.082f,-s*.075f)
+                +direction*(.145f*walk*Mathf.Sin(phase));
             Vector3 knee=Bend(hip,ankle,new Vector3(s*.22f,0,1),.452f,.451f);
+            Zones?.Limb(i,shoulder,elbow,wrist,hip,knee,ankle);
             Link(thigh[i],hip,knee,Vector3.forward);
             Link(shin[i],knee,ankle,Vector3.forward);
             foot[i].localPosition=ankle;
@@ -230,5 +245,7 @@ internal sealed class DuelRobot
         }
     }
 }
+
+
 
 

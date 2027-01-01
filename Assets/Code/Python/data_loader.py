@@ -36,10 +36,15 @@ def read_round(path):
             if not last or last["event"] not in END_EVENTS:
                 raise ValueError("旧记录尚未结束")
             return summary(path, last, 1)
-        if reader.fieldnames[-len(FEATURES):] != FEATURES:
+        # 按列名读取，允许后续版本加列、调整顺序。缺关键列或重名时拒绝错位训练。
+        required=set(FEATURES+ACTIONS+["event","step","time_s","shots","hits"])
+        if len(set(reader.fieldnames))!=len(reader.fieldnames) or not required.issubset(reader.fieldnames):
             raise ValueError("输入列与当前模型不匹配")
+        version=None
         for row in reader:
-            if row["schema"] != "2" or None in row or None in row.values():
+            if version is None:
+                version=int(row["schema"])
+            if version<2 or int(row["schema"])!=version or None in row or None in row.values():
                 raise ValueError("CSV 版本或列数不正确")
             event = row["event"]
             if last is None and event != "start":
@@ -54,7 +59,7 @@ def read_round(path):
                 y.append([number(row[key]) for key in ACTIONS])
     if not last or last["event"] not in END_EVENTS or not x:
         raise ValueError("尚未结束或没有可用帧")
-    return {**summary(path, last, 2), "x": x, "y": y}
+    return {**summary(path, last, version), "x": x, "y": y}
 
 
 def summary(path, row, version):

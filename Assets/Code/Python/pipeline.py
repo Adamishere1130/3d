@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import traceback
 
-from bot_learning import learn
+from robot_memory import single_writer, sync
 from duel_learning import learn_duels
 from analysis import write_reports
 from data_loader import FEATURES, ACTIONS, load_rounds
@@ -37,12 +37,15 @@ def export_model(model, example, destination):
         temporary.replace(destination)
 
 
-def main(folder):
+def main(folder, self_play=False):
     # 保存索引和列名，无需在工程里复制一整套原始录像数据。
     OUTPUT.mkdir(parents=True, exist_ok=True)
     # 机器人先独立完成复盘，不依赖玩家的 PyTorch 环境。
-    learn_duels(folder.parent / "DuelRounds", DATA / "Processed" / "Duel", OUTPUT / "duel_v1.json")
-    learn(folder.parent / "AutoRounds", DATA / "Processed" / "Auto", OUTPUT / "bot_history.json")
+    memory = sync(folder.parent)
+    learn_duels(folder.parent / "DuelRounds", DATA / "Processed" / "Duel", OUTPUT / "duel_v1.json", memory)
+    # 仅自战时真人数据没有改变，无需逐帧重建真人复盘或训练可选的模仿模型。
+    if self_play:
+        return
     import algorithm
     index, history, batches = [], [], []
     if algorithm.TRAINING_ENABLED:
@@ -75,7 +78,7 @@ def main(folder):
     print(f"旧版历史 {len(history)} 局，缺少动作前观测，不进入训练。")
     print(f"已导入 {len(index)} 局，共 {sum(r['frames'] for r in index)} 帧。")
     if not algorithm.TRAINING_ENABLED:
-        print("算法开关已关闭，已更新数据索引和复盘报告。")
+        print("玩家模仿训练未启用，单挑强化学习独立运行。")
         return
     if not batches:
         print("等待第一局有效数据。")
@@ -89,17 +92,19 @@ if __name__ == "__main__":
     # 日志重定向由 C# 调用时启用，手动运行则直接显示在终端。
     import contextlib
     parser = argparse.ArgumentParser()
-    parser.add_argument("--rounds", type=Path, default=DATA / "Rounds")
+    parser.add_argument("--rounds", type=Path, default=DATA / "DuelRounds")
     parser.add_argument("--log", type=Path)
+    parser.add_argument("--self-play",action="store_true")
     options = parser.parse_args()
-    if options.log is None:
-        main(options.rounds)
-    else:
-        with options.log.open("w", encoding="utf-8") as log, contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
-            try:
-                main(options.rounds)
-                print("SYNC_OK")
-            except Exception:
-                traceback.print_exc()
-                raise SystemExit(1)
-
+    with single_writer(OUTPUT):
+        if options.log is None:
+            main(options.rounds, options.self_play)
+        else:
+            with options.log.open("w", encoding="utf-8") as log, contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
+                try:
+                    main(options.rounds, options.self_play)
+                    print("SYNC_OK")
+                except Exception:
+                    traceback.print_exc()
+                    raise SystemExit(1)
+    

@@ -1,14 +1,14 @@
-// 在游戏开始时搭建靶场。这就是编辑场景里物体不多，点击 Play 后却能看到完整场地的原因。
+// 在游戏开始时搭建竞技场。这就是编辑场景里物体不多，点击 Play 后却能看到完整场地的原因。
 
 using UnityEngine;
 // 这个命名空间提供 List，可以在运行时不断往里面添加对象。
 using System.Collections.Generic;
 
-// Build 生成靶场，BuildCarbine 生成枪身，BuildArms 创建手臂。
+// Build 生成竞技场，BuildCarbine 生成枪身，BuildArms 创建手臂。
 internal sealed class RangeBuilder
 {
-    // targets 记录哪些物体算靶子，paints 记录创建了哪些材质，退出时要释放它们。
-    public readonly List<Transform> targets = new();
+
+
     readonly List<Material> paints = new();
     Transform field;
     internal Transform Field => field;
@@ -58,14 +58,14 @@ internal sealed class RangeBuilder
         return m;
     }
 
-    // FPSRange.Start 调用这里。先准备可共用的材质，再依次建立地板、墙、掩体和靶子。
+    // FPSRange.Start 调用这里。先准备可共用的材质，再依次建立地板、墙、掩体。
     public void Build(Camera view)
     {
         var ink=Surface(Paint("838982"),"Concrete033");
         var steel=Surface(Paint("B5B6AD"),"Concrete023");
         var white=Paint("E0EBE8");
         var teal=Paint("FFAC32",.2f);
-        var red=Paint("FF3814",1.4f);
+
         var floor=Surface(Paint("DCDDD6"),"Concrete033",6,7.5f);
         var back=Surface(Paint("A6A79E"),"Concrete023",6,1.5f);
         // Dock 07 是场景物体共同的父节点。地板中心低于零点半个厚度，所以顶面正好在零高度。
@@ -93,19 +93,10 @@ internal sealed class RangeBuilder
                 Part(field,"Band",p+Vector3.up*.38f,new(2.02f,.12f,2.02f),white);
             }
         }
-        // 沿靶场后墙排列背板和指示灯。
+        // 沿竞技场后墙排列背板和指示灯。
         for(int i=-4;i<=4;i++){
             Part(field,"Backstop",new(i*2.5f,3,23.6f),new(2.4f,5,.2f),steel,true);
             Part(field,"Beacon",new(i*2.5f,5,23.45f),new(1.8f,.12f,.1f),teal);
-        }
-        // 数组里的每个 Vector3 都是一个靶心位置。增加或移除坐标会改变每组靶子的数量。
-        foreach(var p in new Vector3[]{new(0,1.6f,8),new(-4,2,6),new(4,2,6),new(-7,2.8f,14),new(7,2.8f,14),new(-2,2,18),new(2,2,18)}){
-            // 只有主体球启用碰撞，外壳和中间亮条跟随它显示，避免射线打到装饰却无法计分。
-            var orb=Part(field,"Drone",p,Vector3.one*1.36f,ink,true,PrimitiveType.Sphere);
-            Part(orb,"Shell",Vector3.zero,new(1.03f,.74f,1.03f),red,false,PrimitiveType.Sphere);
-            Part(orb,"Core",Vector3.zero,new(1.05f,.23f,1.05f),white,false,PrimitiveType.Sphere);
-            // 把主体加入命中清单，FPSRange 会用同一份清单判断命中和恢复靶子。
-            targets.Add(orb);
         }
         // 调用下方的 BuildCarbine，把第一人称武器挂到相机下。
         BuildCarbine(view);
@@ -144,14 +135,25 @@ internal sealed class RangeBuilder
     // 枪身挂在相机下面，所以转头时整把枪、手臂和配件会一起跟随。
     void BuildCarbine(Camera view)
     {
-        Gun=new GameObject("Atlas M4A1").transform;
+        Gun=new GameObject("Weapon").transform;
         Gun.SetParent(view.transform,false);
+        BuildReceiver(Gun);
+        // BuildArms 创建双手。最后生成一个发光小球，开枪时短暂显示。
+        BuildArms();
+        Flash=Part(Gun,"Flash",new(0,.055f,.452f),new(.054f,.054f,.11f),Paint("FFAC42",4),false,PrimitiveType.Sphere);
+    }
+
+    // 两个角色各自创建默认枪身，复用网格和贴图资源。
+    public void BuildReceiver(Transform parent)
+    {
+        var receiver=new GameObject("M4A1").transform;
+        receiver.SetParent(parent,false);
         var metal=AtlasMaterial(3);
         // Mount 每调用一次都创建一个零件。name 是层级面板中的名字，asset 用于找到资源文件。
         void Mount(string name,string asset)
         {
             var obj=new GameObject(name);
-            obj.transform.SetParent(Gun,false);
+            obj.transform.SetParent(receiver,false);
             // MeshFilter 保存几何形状，MeshRenderer 负责用指定材质把它画出来。
             obj.AddComponent<MeshFilter>().sharedMesh=Resources.Load<Mesh>("Atlas/"+asset+"0");
             var renderer=obj.AddComponent<MeshRenderer>();
@@ -162,9 +164,6 @@ internal sealed class RangeBuilder
         Mount("Receiver","Body");
 
         Mount("Handle","ChargingHandleGeometry");
-        // BuildArms 创建双手。最后生成一个发光小球，开枪时短暂显示。
-        BuildArms();
-        Flash=Part(Gun,"Flash",new(0,.055f,.452f),new(.054f,.054f,.11f),Paint("FFAC42",4),false,PrimitiveType.Sphere);
     }
 
     // BuildCarbine 创建好枪身后调用这里，所有节点都相对枪身放置。
@@ -187,7 +186,7 @@ internal sealed class RangeBuilder
             return t;
         }
         // 骨骼顺序要与网格里保存的权重编号一致，随意换序可能使左手跟着右袖移动。
-        skin.bones=new[]{Gun,hand,Joint("Left sleeve"),Joint("Right sleeve")};
+        skin.bones=new[]{Joint("Trigger hand"),hand,Joint("Left sleeve"),Joint("Right sleeve")};
         // Bone2 表示每个顶点最多受两根骨骼影响，并不限制整个模型只有两根骨骼。
         skin.quality=SkinQuality.Bone2;
         // 手臂换弹时可能暂时离开画面。允许屏幕外更新并设置包围盒，降低动画被提前裁掉的机会。

@@ -1,37 +1,54 @@
 {
-  "hits": 0,
-  "shots": 0,
-  "accuracy": null,
+  "hits": 333,
+  "shots": 1359,
+  "accuracy": 24.5,
   "groups": {
     "hip": {
-      "hits": 0,
-      "shots": 0,
-      "accuracy": null
+      "hits": 249,
+      "shots": 967,
+      "accuracy": 25.75
     },
     "transition": {
-      "hits": 0,
-      "shots": 0,
-      "accuracy": null
+      "hits": 6,
+      "shots": 38,
+      "accuracy": 15.79
     },
     "ads": {
-      "hits": 0,
-      "shots": 0,
-      "accuracy": null
+      "hits": 78,
+      "shots": 354,
+      "accuracy": 22.03
     },
     "moving": {
-      "hits": 0,
-      "shots": 0,
-      "accuracy": null
+      "hits": 299,
+      "shots": 1206,
+      "accuracy": 24.79
     },
     "still": {
-      "hits": 0,
-      "shots": 0,
-      "accuracy": null
+      "hits": 34,
+      "shots": 153,
+      "accuracy": 22.22
     }
   },
-  "games": 0,
-  "wins": 0,
-  "completed": 0,
-  "win_rate": null,
-  "distance": 0
+  "games": 99,
+  "wins": 51,
+  "completed": 99,
+  "win_rate": 51.52,
+  "distance": 1026.25,
+  "latest": {
+    "name": "round_20261231_211609_706_0785ad4bd4e645abb963833219918e3e.csv",
+    "schema": 2,
+    "result": "lost",
+    "seconds": 2.18928,
+    "shots": 0,
+    "hits": 0,
+    "frames": 1123,
+    "accuracy": null,
+    "distance": 2.11,
+    "moving_s": 0.49,
+    "sprint_s": 0.0,
+    "lean_s": 0.0,
+    "jumps": 0,
+    "reload_s": 0.0,
+    "reload_count": 0
+  }
 }

@@ -4,8 +4,7 @@ using UnityEngine;
 
 internal static class RangeHud
 {
-    // confirmed 表示命中提示是否还在显示时间内，由 RoundRules.ShowHit 给出。
-    public static void Draw(int score, int goal, float timeLeft, RangeWeapon weapon, bool confirmed, DroneDrill drill, DuelMatch duel = null)
+    public static void Draw(RangeWeapon weapon,bool confirmed,DuelMatch duel)
     {
         // 屏幕宽高各取一半就是中心，对应 RangeWeapon 检测射击时的视口中心。
         float x=Screen.width*.5f,y=Screen.height*.5f;
@@ -17,22 +16,11 @@ internal static class RangeHud
             GUI.Label(new Rect(a,b,w,40),msg,style);
         }
         var bg=new Color(.02f,.06f,.1f,.88f);
-        if (duel != null) duel.Draw();
-        else
-        {
-            // 顶部显示成绩和倒计时。00 让一位数前补零，00.0 让秒数保留一位小数。
-            GameUI.Bar(x-145,18,290,44,bg);
-            Label(x-145,19,290,$"DOCK 07     {score:00} / {goal}      {timeLeft:00.0}s",19,cyan);
-            // 已命中数除以目标数得到进度。下一块在右下角显示弹药或换弹提示。
-            GameUI.Bar(x-145,60,290*score/goal,3,cyan);
-            // 连中只作个人挑战，不加分、不延长时间。
-            GameUI.Bar(x-111,63,222,27,bg);
-            Label(x-111,56,222,$"{drill.Label}     /     STREAK  {drill.Chain:00}",14,Color.white);
-        }
+        duel.Draw();
         GameUI.Bar(2*x-200,2*y-80,176,54,bg);
         Label(2*x-200,2*y-74,176,weapon.Reloading?"RELOADING":$"{weapon.Ammo:00}  /  {weapon.Capacity}   AUTO",19,Color.white);
         if(weapon.Aim<.2f)
-            Label(12,2*y-66,220,"[ T ]   "+weapon.Optics.Active.title,14,cyan);
+            Label(12,2*y-66,300,(duel.SelfPlay?"BOT A   ":"[ T ]   ")+weapon.Kit.Profile.Name+"   /   "+weapon.Optics.Active.title,14,cyan);
         // 与 RangeWeapon.Pose 的对齐阈值一致，开镜到 92% 后才绘制瞄具图案。
         if(weapon.Aim>=RangeWeapon.SightAligned)
         {

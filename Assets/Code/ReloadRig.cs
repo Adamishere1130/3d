@@ -5,7 +5,7 @@ using UnityEngine;
 internal sealed class ReloadRig
 {
     // Transform 保存物体的位置和旋转，SkinnedMeshRenderer 让手部网格能随骨骼和手势变形。
-    readonly Transform gun,left,forearm,right;
+    readonly Transform gun,left,forearm,right,triggerHand;
     readonly SkinnedMeshRenderer hands;
     // current 和 spare 分别指向正在使用和备用的弹匣。grip 是手模型局部坐标中的抓握参考点。
     Transform current,spare;
@@ -21,6 +21,7 @@ internal sealed class ReloadRig
         forearm=gun.Find("Left sleeve");
         right=gun.Find("Right sleeve");
         left=gun.Find("Support");
+        triggerHand=gun.Find("Trigger hand");
         current=gun.Find("Magazine");
         spare=gun.Find("Spare");
     }
@@ -46,7 +47,8 @@ internal sealed class ReloadRig
     {
         var magazine=kit.Mag;
         // socket 是弹匣上的接触点。弹鼓较宽，需要单独的手势和运动路径。
-        Vector3 socket=magazine.contact;
+        triggerHand.localPosition=WeaponFit.Trigger(kit.Profile,false);
+        Vector3 socket=WeaponFit.Contact(magazine,false);
         bool drum=magazine.drum;
         // 进度到 49% 时切换到备用弹匣，利用手移向画面下方的阶段隐藏新旧交替。
         bool inserting=t>=.49f;
@@ -61,16 +63,26 @@ internal sealed class ReloadRig
         // 两条路径分别用于取下和装入。长弹匣额外向侧面让出空间，减少碰到枪身的机会。
         var path=inserting?new Vector3(-.09f,-.41f,-.06f):new Vector3(-.19f,-.43f,-.095f);
         if(extended) path.x-=.05f;
-        var displacement=new Vector3(0,-magazine.releaseDistance*slide-.004f*tap,.012f*slide)
+        var displacement=WeaponFit.Extract(kit.Profile,magazine.releaseDistance,slide,0)-Vector3.up*(.004f*tap)
             +Quaternion.Inverse(gun.localRotation)*path*away;
         mag.localRotation=Quaternion.Euler(away*18,away*15,-away*18);
         // 旋转会带着接触点偏移。减掉旋转后的接触点，就能让弹匣围绕手抓住的位置转动。
         mag.localPosition=socket+displacement-mag.localRotation*socket;
         // reach 为 0 时手在握把，为 1 时手在弹匣。open 控制松开手指的时机。
-        float reach=Blend(t,.048f,.196f)-Blend(t,.835f,.975f);
+        float reach=Blend(t,.033f,.196f)-Blend(t,.835f,.975f);
         float open=Blend(t,.005f,.065f)-Blend(t,.165f,.225f)
             +Blend(t,.785f,.85f)-Blend(t,.945f,1);
-        float loosen=kit.Grip.gripCurl*(1-reach);
+        // 宽弹匣保持拇指张开，弹鼓完全落座再从左侧松手。
+        if(drum)
+        {
+            reach=Blend(t,.033f,.196f)-Blend(t,.826f,.975f);
+            open=Blend(t,.005f,.065f)-Blend(t,.165f,.225f)+Blend(t,.803f,.86f)-Blend(t,.945f,1);
+            // 弹鼓比直弹匣更宽，张开拇指时先向外让出空间。
+            displacement.x-=.007f*(Blend(t,.12f,.17f)-Blend(t,.19f,.225f));
+            displacement.x-=.035f*Blend(t,.795f,.85f)*(1-Blend(t,.86f,.94f));
+        }
+        float relax=magazine.name=="12_Carbine"?.23f:magazine.name=="06_CURVED__30"?.07f:0;
+        float loosen=Mathf.Lerp(kit.Grip.gripCurl,relax,reach);
         // BlendShape 是模型预先保存的变形。权重 0 表示不使用，100 表示完全采用这套手势。
         hands.SetBlendShapeWeight(0,100*(open+(1-open)*loosen));
         float closed=100*(1-open);
@@ -90,14 +102,14 @@ internal sealed class ReloadRig
         float arc=Mathf.Sin(reach*Mathf.PI);
         // Slerp 平滑过渡手腕旋转，Lerp 平滑过渡手的位置。减去抓握点偏移，保持手指贴近配件。
         left.localRotation=Quaternion.Slerp(Quaternion.Euler(kit.Grip.contactPitch,0,0),mag.localRotation*Quaternion.Euler(magazine.contactPitch,1,drum?22:-3),reach);
-        left.localPosition=Vector3.Lerp(kit.Grip.contact,socket+displacement,reach)
+        left.localPosition=Vector3.Lerp(kit.GripPoint,socket+displacement,reach)
             +new Vector3(drum?-.155f:extended?-.143f:-.118f,drum?-.098f:extended?-.086f:-.065f,-.015f)*arc-left.localRotation*grip;
         // 左袖跟随移动的左手，右袖跟随扳机侧的手。腕部坐标根据当前手臂模型确定。
         Vector3 wrist=new(-.0767f,-.0428f,.0845f);
         Sleeve(forearm,wrist,new(-.191f,-.058f,-.088f),
             left.localPosition+left.localRotation*wrist,new(-.16f,-.44f,.37f));
         Vector3 trigger=new(.044f,-.0067f,-.232f);
-        Sleeve(right,trigger,new(.22f,-.04f,-.30f),trigger,new(.38f,-.39f,.16f));
+        Sleeve(right,trigger,new(.22f,-.04f,-.30f),trigger+triggerHand.localPosition,new(.38f,-.39f,.16f));
     }
 }
 

@@ -54,7 +54,7 @@ internal sealed class WeaponMotion
         float amount=walk*(1+.8f*run);
         // localPosition 是相对于父物体的位置。+= 表示在原位置上再加一段偏移。
         gun.localPosition += strength * new Vector3(
-            .002f*Mathf.Sin(breath)+.008f*step*amount-.008f*strafe-.012f*lag.x,
+            GunSpring.Drift(breath)+.002f*Mathf.Sin(breath)+.008f*step*amount-.008f*strafe-.012f*lag.x,
             .0024f*Mathf.Cos(breath*.85f)+.006f*rise*amount-.025f*run-.025f*landing-.009f*lag.y,
             -.005f*Mathf.Cos(2*stride)*amount-.02f*run);
         // 旋转用四元数相乘来叠加，这里把以度为单位的三个角度转换成旋转。

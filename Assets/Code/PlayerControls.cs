@@ -14,6 +14,7 @@ internal sealed class PlayerControls : ActionInput
         Move=k==null ? Vector3.zero : new Vector3(k.dKey.ReadValue()-k.aKey.ReadValue(),0,
             k.wKey.ReadValue()-k.sKey.ReadValue()).normalized;
         Sprint=k?.leftShiftKey.isPressed==true;
+        Crouch=k?.leftCtrlKey.isPressed==true;
         Jump=k?.spaceKey.wasPressedThisFrame==true;
         Lean=k==null ? 0 : k.eKey.ReadValue()-k.qKey.ReadValue();
 

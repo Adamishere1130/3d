@@ -6,12 +6,12 @@ using UnityEngine;
 internal static class StatFormula
 {
     // factory 为真时比较基础配置。previewSlot 指定要临时替换的槽，candidate 是候选配件。
-    public static WeaponStats Calculate(AttachmentSystem[] slots, bool factory = false,
+    public static WeaponStats Calculate(GunProfile gun, AttachmentSystem[] slots, bool factory = false,
         int previewSlot = -1, WeaponAttachment candidate = null)
     {
         // 先从武器自身的数值开始。ads 是开镜毫秒数，kick、speed、volume 用百分数表示。
-        int ads=153, kick=100, speed=100, volume=100;
-        int ammo=12, horizontal=100, rpm=480, reloadMs=0;
+        int ads=gun.Ads, kick=gun.Kick, speed=gun.Speed, volume=100;
+        int ammo=12, horizontal=gun.Lateral, rpm=gun.Rpm, reloadMs=gun.Reload;
         float seconds=2.05f, magnification=1;
         // for 从下标 0 开始，每轮 i 加 1，到达数组长度时结束，所以每个槽只处理一次。
         for(int i=0;i<slots.Length;i++)

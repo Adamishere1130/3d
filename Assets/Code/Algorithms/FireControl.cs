@@ -34,7 +34,7 @@ internal sealed class FireControl
     public float Progress(float duration) => Reloading ? 1 - reload / duration : 0;
 
     // 每帧按顺序检查扳机、冷却、换弹和射击。return 会结束本帧判断，避免同时发生两个动作。
-    public Result Tick(bool fire, bool manualReload, WeaponStats stats, float dt)
+    public Result Tick(bool fire, bool manualReload, WeaponStats stats, float dt, float reloadRate=1)
     {
         // !fire 表示已经松开鼠标。只有按下且没有被菜单锁住时 trigger 才成立。
         if (!fire) waitForRelease = false;
@@ -48,7 +48,8 @@ internal sealed class FireControl
         if (Reloading)
         {
             // 先扣掉本帧经过的时间。仍在换弹就提前返回，否则装满并发出一次完成通知。
-            reload -= dt;
+            // 伤势只改变装填进度，射速和冷却仍按真实时间推进。
+            reload -= dt*reloadRate;
             if (Reloading) return Result.None;
             Ammo = stats.Capacity;
             return Result.Reloaded;
